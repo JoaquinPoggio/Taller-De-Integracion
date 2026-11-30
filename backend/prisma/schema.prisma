@@ -13,16 +13,16 @@ enum Rol {
 }
 
 model Usuario {
-  id                 Int      @id @default(autoincrement())
+  id                 Int         @id @default(autoincrement())
   nombre             String
-  correo             String   @unique
+  correo             String      @unique
   proveedorRedSocial String
   idRedSocial        String
-  rol                Rol      @default(CLIENTE)
-  usuario            String?  @unique
-  direccion          String?
+  rol                Rol         @default(CLIENTE)
+  usuario            String?     @unique
   contacto           String?
-  creadoEn           DateTime @default(now())
+  creadoEn           DateTime    @default(now())
+  direcciones        Direccion[]
 
   @@unique([proveedorRedSocial, idRedSocial])
   @@map("usuarios")
