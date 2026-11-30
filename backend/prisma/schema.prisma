@@ -27,3 +27,30 @@ model Usuario {
   @@unique([proveedorRedSocial, idRedSocial])
   @@map("usuarios")
 }
+
+model Provincia {
+  id          Int         @id @default(autoincrement())
+  nombre      String      @unique
+  costoEnvio  Decimal     @db.Decimal(10, 2)
+  activa      Boolean     @default(true)
+  direcciones Direccion[]
+
+  @@map("provincias")
+}
+
+model Direccion {
+  id           Int       @id @default(autoincrement())
+  usuarioId    Int
+  provinciaId  Int
+  alias        String?
+  calle        String
+  numero       String
+  localidad    String
+  codigoPostal String
+  referencia   String?
+  esPrincipal  Boolean   @default(false)
+  usuario      Usuario   @relation(fields: [usuarioId], references: [id])
+  provincia    Provincia @relation(fields: [provinciaId], references: [id])
+
+  @@map("direcciones")
+}

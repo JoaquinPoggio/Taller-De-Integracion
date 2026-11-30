@@ -1,12 +1,22 @@
 import { Link, Route, Routes } from "react-router-dom";
+import ExigirPerfil from "./components/ExigirPerfil.jsx";
+import CompletarPerfil from "./pages/CompletarPerfil.jsx";
 import Inicio from "./pages/Inicio.jsx";
 import Registro from "./pages/Registro.jsx";
 
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<Inicio />} />
+      <Route
+        path="/"
+        element={
+          <ExigirPerfil>
+            <Inicio />
+          </ExigirPerfil>
+        }
+      />
       <Route path="/registro" element={<Registro />} />
+      <Route path="/completar-perfil" element={<CompletarPerfil />} />
       <Route
         path="*"
         element={

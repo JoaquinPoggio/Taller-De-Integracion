@@ -48,6 +48,7 @@ app.get("/api/health", async (req, res) => {
 });
 
 app.use(authRoutes);
+app.use(perfilRoutes);
 
 const PORT = process.env.PORT || 3001;
 app.listen(PORT, (error) => {
