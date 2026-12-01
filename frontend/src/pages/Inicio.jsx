@@ -34,7 +34,10 @@ export default function Inicio() {
                 </button>
               </>
             ) : (
-              <Link to="/registro">Registrarme</Link>
+              <>
+                <Link to="/login">Iniciar sesión</Link>
+                <Link to="/registro">Registrarme</Link>
+              </>
             ))}
         </nav>
       </header>
