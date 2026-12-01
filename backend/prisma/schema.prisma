@@ -54,3 +54,88 @@ model Direccion {
 
   @@map("direcciones")
 }
+
+enum Animal {
+  PERRO
+  GATO
+  AVE
+}
+
+enum Talle {
+  S
+  M
+  L
+  XL
+}
+
+enum EtapaVida {
+  CACHORRO
+  ADULTO
+}
+
+enum Tamano {
+  PEQUENO
+  MEDIANO
+  GRANDE
+}
+
+model Categoria {
+  id        Int        @id @default(autoincrement())
+  nombre    String     @unique @db.VarChar(50)
+  productos Producto[]
+
+  @@map("categorias")
+}
+
+model Marca {
+  id        Int        @id @default(autoincrement())
+  nombre    String     @unique @db.VarChar(50)
+  productos Producto[]
+
+  @@map("marcas")
+}
+
+model Etiqueta {
+  id        Int        @id @default(autoincrement())
+  nombre    String     @unique @db.VarChar(50)
+  etapaVida EtapaVida?
+  tamano    Tamano?
+  productos Producto[]
+
+  @@map("etiquetas")
+}
+
+model Producto {
+  id          Int              @id @default(autoincrement())
+  nombre      String           @db.VarChar(100)
+  descripcion String           @db.VarChar(500)
+  precio      Decimal          @db.Decimal(10, 2)
+  stockActual Int              @default(0)
+  activo      Boolean          @default(true)
+  esKit       Boolean          @default(false)
+  animal      Animal?
+  talle       Talle?
+  pesoGramos  Int?
+  fechaAlta   DateTime         @default(now())
+  categoriaId Int
+  categoria   Categoria        @relation(fields: [categoriaId], references: [id])
+  marcaId     Int?
+  marca       Marca?           @relation(fields: [marcaId], references: [id])
+  etiquetaId  Int?
+  etiqueta    Etiqueta?        @relation(fields: [etiquetaId], references: [id])
+  imagenes    ImagenProducto[]
+
+  @@map("productos")
+}
+
+model ImagenProducto {
+  id          Int      @id @default(autoincrement())
+  productoId  Int
+  producto    Producto @relation(fields: [productoId], references: [id])
+  url         String   @db.VarChar(255)
+  descripcion String?  @db.VarChar(100)
+  esPrincipal Boolean  @default(false)
+  orden       Int      @default(0)
+
+  @@map("imagenes_producto")
+}
