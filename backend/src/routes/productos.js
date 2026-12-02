@@ -8,14 +8,13 @@ const router = express.Router();
 const ANIMALES = ["PERRO", "GATO", "AVE"];
 const TALLES = ["XS", "S", "M", "L", "XL"];
 
-// HU1: agregar un producto al catálogo (solo administrador).
-router.post("/api/productos", requiereSesion, requiereAdmin, async (req, res) => {
+// Valida los datos del formulario. Lo usan el alta (HU1) y la modificación (HU2).
+function validar(body) {
   const {
     nombre, descripcion, precio, stock, animal, talle,
     pesoValor, pesoUnidad, categoriaId, etiquetaId, marcaId, imagenUrl,
-  } = req.body;
+  } = body;
 
-  // Si falta algo, no se guarda y se avisa qué campos están mal (CU14, flujo A1).
   const errores = [];
 
   if (typeof nombre !== "string" || nombre.trim() === "" || nombre.length > 100) {
@@ -43,44 +42,113 @@ router.post("/api/productos", requiereSesion, requiereAdmin, async (req, res) =>
     }
   }
 
+  if (errores.length > 0) return { errores };
+
+  return {
+    errores,
+    datos: {
+      nombre: nombre.trim(),
+      descripcion: descripcion.trim(),
+      precio: Number(precio),
+      stockActual: Number(stock),
+      animal: animal || null,
+      talle: talle || null,
+      pesoGramos,
+      categoriaId: Number(categoriaId),
+      etiquetaId: etiquetaId ? Number(etiquetaId) : null,
+      marcaId: marcaId ? Number(marcaId) : null,
+      imagenUrl: imagenUrl || null,
+    },
+  };
+}
+
+// Verifica que la categoría, la etiqueta y la marca elegidas existan en la base.
+async function relacionesInexistentes(datos) {
+  const campos = [];
+  const categoria = await prisma.categoria.findUnique({ where: { id: datos.categoriaId } });
+  if (!categoria) campos.push("categoriaId");
+  if (datos.etiquetaId) {
+    const etiqueta = await prisma.etiqueta.findUnique({ where: { id: datos.etiquetaId } });
+    if (!etiqueta) campos.push("etiquetaId");
+  }
+  if (datos.marcaId) {
+    const marca = await prisma.marca.findUnique({ where: { id: datos.marcaId } });
+    if (!marca) campos.push("marcaId");
+  }
+  return campos;
+}
+
+const INCLUIR = { categoria: true, etiqueta: true, marca: true, imagenes: true };
+
+// HU1: agregar un producto al catálogo (solo administrador).
+router.post("/api/productos", requiereSesion, requiereAdmin, async (req, res) => {
+  const { errores, datos } = validar(req.body);
   if (errores.length > 0) {
     return res.status(400).json({ error: "Revisá los datos del producto.", campos: errores });
   }
 
   try {
-    const categoria = await prisma.categoria.findUnique({ where: { id: Number(categoriaId) } });
-    if (!categoria) {
-      return res.status(400).json({ error: "La categoría no existe.", campos: ["categoriaId"] });
+    const inexistentes = await relacionesInexistentes(datos);
+    if (inexistentes.length > 0) {
+      return res.status(400).json({ error: "Hay datos que no existen.", campos: inexistentes });
     }
 
-    if (etiquetaId) {
-      const etiqueta = await prisma.etiqueta.findUnique({ where: { id: Number(etiquetaId) } });
-      if (!etiqueta) {
-        return res.status(400).json({ error: "La etiqueta no existe.", campos: ["etiquetaId"] });
-      }
-    }
-
+    const { imagenUrl, ...resto } = datos;
     const producto = await prisma.producto.create({
       data: {
-        nombre: nombre.trim(),
-        descripcion: descripcion.trim(),
-        precio: Number(precio),
-        stockActual: Number(stock),
-        animal: animal || null,
-        talle: talle || null,
-        pesoGramos,
-        categoriaId: Number(categoriaId),
-        etiquetaId: etiquetaId ? Number(etiquetaId) : null,
-        marcaId: marcaId ? Number(marcaId) : null,
+        ...resto,
         imagenes: imagenUrl ? { create: { url: imagenUrl, esPrincipal: true } } : undefined,
       },
-      include: { categoria: true, etiqueta: true, marca: true, imagenes: true },
+      include: INCLUIR,
     });
 
     res.status(201).json(producto);
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: "No se pudo guardar el producto." });
+  }
+});
+
+// HU2: modificar un producto existente (solo administrador).
+router.put("/api/productos/:id", requiereSesion, requiereAdmin, async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) {
+    return res.status(400).json({ error: "El id del producto no es válido." });
+  }
+
+  const { errores, datos } = validar(req.body);
+  if (errores.length > 0) {
+    return res.status(400).json({ error: "Revisá los datos del producto.", campos: errores });
+  }
+
+  try {
+    const existente = await prisma.producto.findUnique({ where: { id } });
+    if (!existente) {
+      return res.status(404).json({ error: "El producto no existe." });
+    }
+
+    const inexistentes = await relacionesInexistentes(datos);
+    if (inexistentes.length > 0) {
+      return res.status(400).json({ error: "Hay datos que no existen.", campos: inexistentes });
+    }
+
+    // Si se cambió la imagen, reemplaza la anterior (en el mockup: "Cambiar imagen").
+    const { imagenUrl, ...resto } = datos;
+    const producto = await prisma.producto.update({
+      where: { id },
+      data: {
+        ...resto,
+        imagenes: imagenUrl
+          ? { deleteMany: {}, create: { url: imagenUrl, esPrincipal: true } }
+          : undefined,
+      },
+      include: INCLUIR,
+    });
+
+    res.json(producto);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "No se pudo modificar el producto." });
   }
 });
 
