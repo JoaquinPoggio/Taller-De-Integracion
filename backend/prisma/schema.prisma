@@ -62,6 +62,7 @@ enum Animal {
 }
 
 enum Talle {
+  XS
   S
   M
   L
