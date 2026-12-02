@@ -18,6 +18,7 @@ const passport = require("./passport");
 const prisma = require("./db");
 const authRoutes = require("./routes/auth");
 const perfilRoutes = require("./routes/perfil");
+const productosRoutes = require("./routes/productos");
 
 const app = express();
 
@@ -49,6 +50,7 @@ app.get("/api/health", async (req, res) => {
 
 app.use(authRoutes);
 app.use(perfilRoutes);
+app.use(productosRoutes);
 
 const PORT = process.env.PORT || 3001;
 app.listen(PORT, (error) => {
