@@ -11,20 +11,39 @@ const TALLES = ["XS", "S", "M", "L", "XL"];
 // Valida los datos del formulario. Lo usan el alta (HU1) y la modificación (HU2).
 function validar(body) {
   const {
-    nombre, descripcion, precio, stock, animal, talle,
-    pesoValor, pesoUnidad, categoriaId, etiquetaId, marcaId, imagenUrl,
+    nombre,
+    descripcion,
+    precio,
+    stock,
+    animal,
+    talle,
+    pesoValor,
+    pesoUnidad,
+    categoriaId,
+    etiquetaId,
+    marcaId,
+    imagenUrl,
   } = body;
 
   const errores = [];
 
-  if (typeof nombre !== "string" || nombre.trim() === "" || nombre.length > 100) {
+  if (
+    typeof nombre !== "string" ||
+    nombre.trim() === "" ||
+    nombre.length > 100
+  ) {
     errores.push("nombre");
   }
-  if (typeof descripcion !== "string" || descripcion.trim() === "" || descripcion.length > 500) {
+  if (
+    typeof descripcion !== "string" ||
+    descripcion.trim() === "" ||
+    descripcion.length > 500
+  ) {
     errores.push("descripcion");
   }
   if (!(Number(precio) > 0)) errores.push("precio");
-  if (!Number.isInteger(Number(stock)) || Number(stock) < 0) errores.push("stock");
+  if (!Number.isInteger(Number(stock)) || Number(stock) < 0)
+    errores.push("stock");
   if (!Number.isInteger(Number(categoriaId))) errores.push("categoriaId");
   if (animal && !ANIMALES.includes(animal)) errores.push("animal");
   if (talle && !TALLES.includes(talle)) errores.push("talle");
@@ -38,7 +57,9 @@ function validar(body) {
     if (!(Number(pesoValor) > 0) || !["Gramos", "Kilos"].includes(pesoUnidad)) {
       errores.push("peso");
     } else {
-      pesoGramos = Math.round(Number(pesoValor) * (pesoUnidad === "Kilos" ? 1000 : 1));
+      pesoGramos = Math.round(
+        Number(pesoValor) * (pesoUnidad === "Kilos" ? 1000 : 1),
+      );
     }
   }
 
@@ -65,91 +86,167 @@ function validar(body) {
 // Verifica que la categoría, la etiqueta y la marca elegidas existan en la base.
 async function relacionesInexistentes(datos) {
   const campos = [];
-  const categoria = await prisma.categoria.findUnique({ where: { id: datos.categoriaId } });
+  const categoria = await prisma.categoria.findUnique({
+    where: { id: datos.categoriaId },
+  });
   if (!categoria) campos.push("categoriaId");
   if (datos.etiquetaId) {
-    const etiqueta = await prisma.etiqueta.findUnique({ where: { id: datos.etiquetaId } });
+    const etiqueta = await prisma.etiqueta.findUnique({
+      where: { id: datos.etiquetaId },
+    });
     if (!etiqueta) campos.push("etiquetaId");
   }
   if (datos.marcaId) {
-    const marca = await prisma.marca.findUnique({ where: { id: datos.marcaId } });
+    const marca = await prisma.marca.findUnique({
+      where: { id: datos.marcaId },
+    });
     if (!marca) campos.push("marcaId");
   }
   return campos;
 }
 
-const INCLUIR = { categoria: true, etiqueta: true, marca: true, imagenes: true };
+const INCLUIR = {
+  categoria: true,
+  etiqueta: true,
+  marca: true,
+  imagenes: true,
+};
 
 // HU1: agregar un producto al catálogo (solo administrador).
-router.post("/api/productos", requiereSesion, requiereAdmin, async (req, res) => {
-  const { errores, datos } = validar(req.body);
-  if (errores.length > 0) {
-    return res.status(400).json({ error: "Revisá los datos del producto.", campos: errores });
-  }
-
-  try {
-    const inexistentes = await relacionesInexistentes(datos);
-    if (inexistentes.length > 0) {
-      return res.status(400).json({ error: "Hay datos que no existen.", campos: inexistentes });
+router.post(
+  "/api/productos",
+  requiereSesion,
+  requiereAdmin,
+  async (req, res) => {
+    const { errores, datos } = validar(req.body);
+    if (errores.length > 0) {
+      return res
+        .status(400)
+        .json({ error: "Revisá los datos del producto.", campos: errores });
     }
 
-    const { imagenUrl, ...resto } = datos;
-    const producto = await prisma.producto.create({
-      data: {
-        ...resto,
-        imagenes: imagenUrl ? { create: { url: imagenUrl, esPrincipal: true } } : undefined,
-      },
-      include: INCLUIR,
-    });
+    try {
+      const inexistentes = await relacionesInexistentes(datos);
+      if (inexistentes.length > 0) {
+        return res
+          .status(400)
+          .json({ error: "Hay datos que no existen.", campos: inexistentes });
+      }
 
-    res.status(201).json(producto);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: "No se pudo guardar el producto." });
-  }
-});
+      const { imagenUrl, ...resto } = datos;
+      const producto = await prisma.producto.create({
+        data: {
+          ...resto,
+          imagenes: imagenUrl
+            ? { create: { url: imagenUrl, esPrincipal: true } }
+            : undefined,
+        },
+        include: INCLUIR,
+      });
+
+      res.status(201).json(producto);
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: "No se pudo guardar el producto." });
+    }
+  },
+);
 
 // HU2: modificar un producto existente (solo administrador).
-router.put("/api/productos/:id", requiereSesion, requiereAdmin, async (req, res) => {
-  const id = Number(req.params.id);
-  if (!Number.isInteger(id)) {
-    return res.status(400).json({ error: "El id del producto no es válido." });
-  }
-
-  const { errores, datos } = validar(req.body);
-  if (errores.length > 0) {
-    return res.status(400).json({ error: "Revisá los datos del producto.", campos: errores });
-  }
-
-  try {
-    const existente = await prisma.producto.findUnique({ where: { id } });
-    if (!existente) {
-      return res.status(404).json({ error: "El producto no existe." });
+router.put(
+  "/api/productos/:id",
+  requiereSesion,
+  requiereAdmin,
+  async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) {
+      return res
+        .status(400)
+        .json({ error: "El id del producto no es válido." });
     }
 
-    const inexistentes = await relacionesInexistentes(datos);
-    if (inexistentes.length > 0) {
-      return res.status(400).json({ error: "Hay datos que no existen.", campos: inexistentes });
+    const { errores, datos } = validar(req.body);
+    if (errores.length > 0) {
+      return res
+        .status(400)
+        .json({ error: "Revisá los datos del producto.", campos: errores });
     }
 
-    // Si se cambió la imagen, reemplaza la anterior (en el mockup: "Cambiar imagen").
-    const { imagenUrl, ...resto } = datos;
-    const producto = await prisma.producto.update({
-      where: { id },
-      data: {
-        ...resto,
-        imagenes: imagenUrl
-          ? { deleteMany: {}, create: { url: imagenUrl, esPrincipal: true } }
-          : undefined,
-      },
-      include: INCLUIR,
-    });
+    try {
+      const existente = await prisma.producto.findUnique({ where: { id } });
+      if (!existente) {
+        return res.status(404).json({ error: "El producto no existe." });
+      }
 
-    res.json(producto);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: "No se pudo modificar el producto." });
-  }
-});
+      const inexistentes = await relacionesInexistentes(datos);
+      if (inexistentes.length > 0) {
+        return res
+          .status(400)
+          .json({ error: "Hay datos que no existen.", campos: inexistentes });
+      }
+
+      // Si se cambió la imagen, reemplaza la anterior (en el mockup: "Cambiar imagen").
+      const { imagenUrl, ...resto } = datos;
+      const producto = await prisma.producto.update({
+        where: { id },
+        data: {
+          ...resto,
+          imagenes: imagenUrl
+            ? { deleteMany: {}, create: { url: imagenUrl, esPrincipal: true } }
+            : undefined,
+        },
+        include: INCLUIR,
+      });
+
+      res.json(producto);
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: "No se pudo modificar el producto." });
+    }
+  },
+);
 
 module.exports = router;
+
+// HU3: eliminar un producto del catálogo (solo administrador).
+// Es una baja lógica: el producto queda inactivo pero se conserva en la base,
+// así no se pierde del historial de pedidos.
+router.delete(
+  "/api/productos/:id",
+  requiereSesion,
+  requiereAdmin,
+  async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) {
+      return res
+        .status(400)
+        .json({ error: "El id del producto no es válido." });
+    }
+
+    try {
+      const existente = await prisma.producto.findUnique({ where: { id } });
+      if (!existente) {
+        return res.status(404).json({ error: "El producto no existe." });
+      }
+      if (!existente.activo) {
+        return res
+          .status(409)
+          .json({ error: "El producto ya fue eliminado del catálogo." });
+      }
+
+      // Pendiente (A2): cuando exista la tabla de kits, avisar acá si el producto
+      // forma parte de un kit activo antes de confirmar la baja.
+
+      const producto = await prisma.producto.update({
+        where: { id },
+        data: { activo: false },
+        include: INCLUIR,
+      });
+
+      res.json({ mensaje: "Producto eliminado del catálogo.", producto });
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: "No se pudo eliminar el producto." });
+    }
+  },
+);
