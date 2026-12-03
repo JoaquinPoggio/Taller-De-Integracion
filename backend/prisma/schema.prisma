@@ -140,3 +140,26 @@ model ImagenProducto {
 
   @@map("imagenes_producto")
 }
+
+enum TipoMovimiento {
+  INGRESO
+  VENTA
+  EXTRACCION
+  CANCELACION
+}
+
+// Historial de cada cambio de stock. El stock actual del producto se modifica siempre junto con un movimiento.
+// Más adelante se le suma pedidoId (para las ventas y cancelaciones) cuando exista la tabla de pedidos.
+model MovimientoStock {
+  id         Int            @id @default(autoincrement())
+  productoId Int
+  producto   Producto       @relation(fields: [productoId], references: [id])
+  usuarioId  Int?
+  usuario    Usuario?       @relation(fields: [usuarioId], references: [id])
+  tipo       TipoMovimiento
+  cantidad   Int
+  motivo     String?        @db.VarChar(200)
+  fecha      DateTime       @default(now())
+
+  @@map("movimientos_stock")
+}
