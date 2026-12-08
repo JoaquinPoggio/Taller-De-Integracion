@@ -1,4 +1,5 @@
 import { Link, useSearchParams } from "react-router-dom";
+import PantallaAcceso, { BotonGoogle } from "../components/PantallaAcceso.jsx";
 
 const MENSAJES = {
   // A2: el usuario canceló la autorización en Google
@@ -17,29 +18,20 @@ export default function Registro() {
     error && Object.hasOwn(MENSAJES, error) ? MENSAJES[error] : null;
 
   return (
-    <main className="contenedor contenedor-angosto">
-      <h1>Crear cuenta</h1>
-      <p>
-        Registrate con tu cuenta de Google para comprar, reseñar y guardar
-        favoritos.
-      </p>
-
+    <PantallaAcceso>
       {mensaje && <p className="aviso aviso-error">{mensaje}</p>}
 
       {error === "cuenta-existente" && (
-        <p>
+        <p className="acceso__pie">
           <Link to="/login">Iniciar sesión</Link>
         </p>
       )}
 
-      {/* Es un enlace común (no un Link) porque tiene que salir de la app hacia el backend y Google */}
-      <a className="boton-google" href="/auth/google/registro">
-        Continuar con Google
-      </a>
+      <BotonGoogle href="/auth/google/registro" />
 
-      <p>
+      <p className="acceso__pie">
         <Link to="/">Volver al inicio</Link>
       </p>
-    </main>
+    </PantallaAcceso>
   );
 }
