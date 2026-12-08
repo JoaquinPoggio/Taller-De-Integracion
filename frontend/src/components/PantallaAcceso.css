@@ -1,4 +1,5 @@
-/* Pantalla de acceso (Login y Registro). Todo está dentro de .acceso para no afectar al resto de la app. */
+
+/* Pantalla de acceso (Login y Registro) */
 .acceso {
   --acceso-fondo: #e1e5f6;
   --acceso-azul: #035bb0;
@@ -27,23 +28,27 @@
   width: calc(100% + 9px);
   height: 214px;
   background: var(--acceso-azul);
+  overflow: hidden;
+  isolation: isolate;
 }
 
-.acceso__curva {
+/* Curva amarilla */
+.acceso__cabecera::after {
+  content: "";
   position: absolute;
   top: 0;
   right: 0;
-  width: 27.79%;
+  width: 40%;
   height: 100%;
-  display: block;
-  object-fit: fill;
+  background: #FCC905;
+  clip-path: ellipse(93% 243% at 115% 88%);
+  z-index: 0;
 }
 
-/* ---------- Huellas decorativas ----------
-   Cada huella es un cuadrado (width) que contiene la imagen girada.
-   --escala = tamaño de la imagen dentro de ese cuadrado, para que al girar no se corte. */
+/* ---------- Huellas decorativas ---------- */
 .acceso__huella {
   position: absolute;
+  z-index: 1;
   display: grid;
   place-items: center;
   aspect-ratio: 1;
@@ -58,7 +63,7 @@
   transform: rotate(var(--giro));
 }
 
-/* dentro de la franja azul */
+/* Dentro de la franja azul */
 .acceso__huella--1 {
   left: 82.14%;
   top: 34px;
@@ -66,6 +71,7 @@
   --giro: -20.91deg;
   --escala: 77.5%;
 }
+
 .acceso__huella--2 {
   left: 89.93%;
   top: 84px;
@@ -73,6 +79,7 @@
   --giro: 11.3deg;
   --escala: 85%;
 }
+
 .acceso__huella--3 {
   left: 17.57%;
   top: 21px;
@@ -80,6 +87,7 @@
   --giro: 13.25deg;
   --escala: 83.2%;
 }
+
 .acceso__huella--4 {
   left: 10.21%;
   top: 115px;
@@ -87,6 +95,7 @@
   --giro: -19.98deg;
   --escala: 78%;
 }
+
 .acceso__huella--5 {
   left: 2.7%;
   top: 33.77px;
@@ -95,7 +104,7 @@
   --escala: 75.3%;
 }
 
-/* sobre el fondo claro */
+/* Sobre el fondo claro */
 .acceso__huella--6 {
   left: 11.02%;
   top: 346.3px;
@@ -103,6 +112,7 @@
   --giro: -35.84deg;
   --escala: 71.6%;
 }
+
 .acceso__huella--7 {
   left: 79.14%;
   top: 281px;
@@ -110,6 +120,7 @@
   --giro: 13.25deg;
   --escala: 83.2%;
 }
+
 .acceso__huella--8 {
   left: 12.86%;
   top: 701px;
@@ -117,6 +128,7 @@
   --giro: 22.29deg;
   --escala: 76.7%;
 }
+
 .acceso__huella--9 {
   left: 83.87%;
   top: 517px;
@@ -137,7 +149,7 @@
 
 .acceso__logo {
   position: relative;
-  z-index: 2; /* el logo queda por encima del borde de la tarjeta */
+  z-index: 2;
   display: block;
   width: min(483px, 90vw);
   aspect-ratio: 483 / 322;
@@ -146,7 +158,7 @@
 
 .acceso__tarjeta {
   width: min(456px, calc(100% - 32px));
-  margin-top: -9px; /* se superpone con el pie del logo */
+  margin-top: -9px;
   padding: 36px 30px 33px;
   background: #fff;
   border-radius: 32px;
@@ -172,7 +184,7 @@
   color: var(--acceso-azul-subtitulo);
 }
 
-/* Avisos de error dentro de la tarjeta (usa las clases .aviso de estilos.css) */
+/* Avisos de error */
 .acceso .aviso {
   margin: 12px 0;
   font-family: "Fredoka", sans-serif;
@@ -180,7 +192,7 @@
   line-height: 20px;
 }
 
-/* Enlaces de la parte de abajo de la tarjeta */
+/* Enlaces inferiores */
 .acceso__pie {
   margin: 16px 0 0;
   text-align: center;
@@ -194,14 +206,11 @@
   color: var(--acceso-azul);
 }
 
-/* si hay un enlace justo antes del botón, separarlos */
 .acceso__pie + .boton-google {
   margin-top: 16px;
 }
 
-/* ---------- Botón de Google ----------
-   El selector .acceso .boton-google pesa más que el .boton-google global de estilos.css,
-   así que lo pisa solo dentro de esta pantalla. */
+/* ---------- Botón de Google ---------- */
 .acceso .boton-google {
   display: flex;
   align-items: center;
@@ -224,5 +233,5 @@
 }
 
 .acceso .boton-google:hover {
-  background: #f6f7fb; /* no está en el diseño; lo agregué para que responda al pasar el mouse */
+  background: #f6f7fb;
 }
