@@ -1,0 +1,293 @@
+/* Encabezado, banner y pie de las pantallas internas. Todo vive dentro de .layout para no tocar el resto de la app. */
+.layout {
+  --layout-fondo: #e1e5f6;
+  --layout-azul: #035bb0;
+  --layout-azul-marino: #1b4b8a;
+  --layout-celeste: #a1cded;
+  --layout-texto: #111;
+
+  min-height: 100vh;
+  overflow-x: hidden;
+  background: var(--layout-fondo);
+}
+
+.layout *,
+.layout *::before,
+.layout *::after {
+  box-sizing: border-box;
+}
+
+/* ---------- Encabezado ---------- */
+.layout__encabezado-interior {
+  display: flex;
+  align-items: center;
+  max-width: 1400px;
+  height: 90px;
+  margin: 0 auto;
+  padding: 0 96px 0 54px;
+}
+
+.layout__logo img {
+  display: block;
+  width: 192px;
+  height: 64px;
+  object-fit: cover;
+}
+
+.layout__nav {
+  display: flex;
+  gap: 22px;
+  margin-left: 39px;
+  font-family: "Inter", sans-serif;
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: -0.6px;
+  color: var(--layout-azul-marino);
+}
+
+.layout__nav a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.layout__buscador {
+  position: relative;
+  width: 356px;
+  height: 47px;
+  margin-left: 93px;
+}
+
+.layout__buscador input {
+  width: 100%;
+  height: 100%;
+  padding: 0 16px 0 56px;
+  background: #ebffee;
+  border: 1px solid #757575;
+  border-radius: 18px;
+  font-family: "Inter", sans-serif;
+  font-size: 16px;
+  letter-spacing: -0.3px;
+}
+
+.layout__buscador input::placeholder {
+  color: #8e8e93;
+}
+
+.layout__buscador-icono {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  width: 28px;
+  height: 28px;
+  transform: translateY(-50%);
+  color: var(--layout-azul-marino);
+  pointer-events: none;
+}
+
+.layout__iconos {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+  color: var(--layout-azul-marino);
+}
+
+.layout__icono {
+  width: 38px;
+  height: 38px;
+}
+
+/* ---------- Banner ---------- */
+.layout__banner {
+  background: var(--layout-celeste);
+}
+
+.layout__banner-interior {
+  position: relative;
+  max-width: 1400px;
+  height: 225px;
+  margin: 0 auto;
+}
+
+.layout__banner-forma {
+  position: absolute;
+  top: 38px;
+  left: 108px;
+  width: 262px;
+  height: 149px;
+}
+
+/* el perro sobresale 10px por encima de la franja, como en el diseño */
+.layout__banner-perro {
+  position: absolute;
+  top: -10px;
+  left: 93px;
+  z-index: 1;
+  width: 294px;
+  height: 235px;
+  overflow: hidden;
+}
+
+.layout__banner-perro img {
+  position: absolute;
+  top: -0.05%;
+  left: -53.98%;
+  width: 211.69%;
+  height: 176.74%;
+  max-width: none;
+}
+
+.layout__banner-texto {
+  position: absolute;
+  top: 58px;
+  left: 428px;
+  right: 24px;
+}
+
+.layout__banner-titulo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-family: "Fredoka One", "Fredoka", sans-serif;
+  font-weight: 400;
+  font-size: 64px;
+  line-height: 62px;
+  letter-spacing: -2.4px;
+  color: var(--layout-azul);
+}
+
+.layout__banner-titulo span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.layout__banner-titulo img {
+  flex: none;
+  width: 57px;
+  height: 57px;
+}
+
+.layout__banner-subtitulo {
+  margin: 17px 0 0 -2px;
+  font-family: "Inter", sans-serif;
+  font-weight: 600;
+  font-size: 22px;
+  line-height: 30px;
+  letter-spacing: -0.55px;
+  color: var(--layout-azul);
+}
+
+/* ---------- Contenido ---------- */
+.layout__contenido {
+  padding: 34px 16px 0;
+}
+
+/* ---------- Pie ---------- */
+.layout__pie {
+  max-width: 1248px;
+  margin: 0 auto;
+  padding: 64px 24px 80px;
+  font-family: "Public Sans", sans-serif;
+  color: var(--layout-texto);
+}
+
+.layout__pie-marcas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 52px;
+  height: 90px;
+}
+
+.layout__pie-marcas img {
+  display: block;
+  height: auto;
+}
+
+.layout__pie-columnas {
+  display: grid;
+  grid-template-columns: 467px 145px 231px 215px 1fr;
+  margin-top: 18px;
+}
+
+.layout__pie h2 {
+  margin: 0;
+  font-weight: 600;
+  font-size: 36px;
+  line-height: 44px;
+  letter-spacing: -1.5px;
+}
+
+.layout__pie h3 {
+  margin: 0 0 18px;
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 22px;
+  letter-spacing: -0.4px;
+}
+
+.layout__pie ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 26px;
+  letter-spacing: -0.2px;
+  opacity: 0.5;
+}
+
+.layout__pie-novedades {
+  max-width: 408px;
+}
+
+.layout__pie-novedades p {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 17px;
+  letter-spacing: -0.3px;
+}
+
+.layout__pie-correo {
+  position: relative;
+  width: 398px;
+  max-width: 100%;
+  height: 40px;
+  margin-top: 36px;
+}
+
+.layout__pie-correo input {
+  width: 100%;
+  height: 100%;
+  padding: 0 16px;
+  background: transparent;
+  border: 0.5px solid #000;
+  font-family: "Public Sans", sans-serif;
+  font-size: 14px;
+  letter-spacing: -0.3px;
+}
+
+.layout__pie-correo input::placeholder {
+  color: #a9abbd;
+}
+
+.layout__pie-correo span {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: -0.3px;
+}
+
+.layout__pie-pagos {
+  margin-top: 28px !important;
+}
+
+.layout__pie-columnas img {
+  display: block;
+}

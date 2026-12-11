@@ -1,0 +1,286 @@
+/* Pantalla "Completar datos de usuario" (Figma: "Perfil - Editar Perfil").
+   Todo está dentro de .perfil para no pisar el resto de la app. */
+.perfil {
+  --perfil-azul: #035bb0;
+  --perfil-azul-marino: #1b4b8a;
+  --perfil-azul-texto: #07427c;
+  --perfil-borde: rgba(3, 91, 176, 0.4);
+  --perfil-error: #a12626;
+
+  position: relative;
+  width: 1083px;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 27px 0 32px;
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(105, 187, 248, 0.31);
+  border-radius: 10px;
+}
+
+.perfil *,
+.perfil *::before,
+.perfil *::after {
+  box-sizing: border-box;
+}
+
+/* ---------- Título ---------- */
+.perfil__cabecera {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-left: 25px;
+}
+
+.perfil__icono-titulo {
+  flex: none;
+  width: 47px;
+  height: 47px;
+  color: var(--perfil-azul-marino);
+}
+
+.perfil__titulo {
+  margin: 0;
+  font-family: "Fredoka One", "Fredoka", sans-serif;
+  font-weight: 400;
+  font-size: 36px;
+  line-height: 40px;
+  letter-spacing: -0.55px;
+  color: var(--perfil-azul);
+}
+
+.perfil__aviso {
+  margin: 16px 105px 0;
+  font-family: "Fredoka", sans-serif;
+}
+
+/* ---------- Foto + datos personales ---------- */
+.perfil__datos {
+  display: grid;
+  grid-template-columns: 211px 563px;
+  column-gap: 88px;
+  margin: 29px 0 0 106px;
+}
+
+.perfil__foto {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: -6px;
+}
+
+.perfil__avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 211px;
+  height: 211px;
+  background: #cfe2f6;
+  border-radius: 50%;
+}
+
+.perfil__avatar-icono {
+  width: 120px;
+  height: 120px;
+  color: var(--perfil-azul-marino);
+}
+
+.perfil__camara {
+  position: absolute;
+  top: 147px;
+  left: 145px;
+  display: grid;
+  place-items: center;
+  width: 57px;
+  height: 57px;
+  background: var(--perfil-azul);
+  border-radius: 50%;
+  color: #fff;
+}
+
+.perfil__camara svg {
+  width: 34px;
+  height: 34px;
+}
+
+.perfil__cambiar-foto {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  width: 226px;
+  height: 50px;
+  margin-top: 4px;
+  background: rgba(255, 255, 255, 0.4);
+  border: 1px solid var(--perfil-borde);
+  border-radius: 25px;
+  font-family: "Fredoka", sans-serif;
+  font-weight: 400;
+  font-size: 20px;
+  letter-spacing: -0.55px;
+  color: var(--perfil-azul);
+  cursor: not-allowed;
+}
+
+.perfil__cambiar-foto svg {
+  width: 20px;
+  height: 20px;
+}
+
+.perfil__nota-foto {
+  margin: 10px 0 0;
+  font-family: "Inter", sans-serif;
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: -0.4px;
+  color: #979797;
+}
+
+.perfil__columna {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+/* ---------- Campos ---------- */
+.perfil__campo {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.perfil__etiqueta {
+  margin-bottom: 5px;
+  font-family: "Fredoka One", "Fredoka", sans-serif;
+  font-size: 20px;
+  line-height: 30px;
+  letter-spacing: -0.55px;
+  color: var(--perfil-azul);
+}
+
+.perfil__entrada {
+  width: 100%;
+  height: 50px;
+  padding: 0 18px;
+  background: rgba(255, 255, 255, 0.4);
+  border: 1px solid var(--perfil-borde);
+  border-radius: 20px;
+  font-family: "Inter", sans-serif;
+  font-weight: 600;
+  font-size: 16px;
+  letter-spacing: -0.4px;
+  color: var(--perfil-azul-texto);
+}
+
+.perfil__entrada::placeholder {
+  color: #979797;
+}
+
+.perfil__entrada:focus {
+  outline: 2px solid var(--perfil-azul);
+  outline-offset: 1px;
+}
+
+.perfil__entrada:disabled {
+  color: #979797;
+}
+
+.perfil__entrada[aria-invalid="true"] {
+  border-color: var(--perfil-error);
+}
+
+.perfil__error {
+  margin-top: 4px;
+  font-family: "Fredoka", sans-serif;
+  font-size: 14px;
+  color: var(--perfil-error);
+}
+
+/* ---------- Ubicación ---------- */
+.perfil__separador {
+  width: 916px;
+  max-width: calc(100% - 150px);
+  height: 1px;
+  margin: 52px 0 0 75px;
+  background: rgba(3, 91, 176, 0.3);
+  border: 0;
+}
+
+.perfil__subtitulo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 0 78px;
+  font-family: "Fredoka One", "Fredoka", sans-serif;
+  font-weight: 400;
+  font-size: 24px;
+  line-height: 30px;
+  letter-spacing: -0.55px;
+  color: var(--perfil-azul);
+}
+
+.perfil__icono-ubicacion {
+  flex: none;
+  width: 41px;
+  height: 41px;
+  color: var(--perfil-azul-marino);
+}
+
+.perfil__ubicacion {
+  display: grid;
+  grid-template-columns: 393px 393px;
+  column-gap: 107px;
+  row-gap: 32px;
+  margin: 27px 0 0 78px;
+}
+
+/* en la zona de ubicación la etiqueta va pegada al campo, como en el diseño */
+.perfil__ubicacion .perfil__etiqueta {
+  margin-bottom: 0;
+}
+
+.perfil__selector {
+  position: relative;
+  display: block;
+}
+
+.perfil__selector select {
+  appearance: none;
+  padding-right: 48px;
+}
+
+.perfil__flecha {
+  position: absolute;
+  top: 50%;
+  right: 22px;
+  width: 22px;
+  height: 22px;
+  transform: translateY(-50%);
+  color: #111;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* ---------- Guardar ---------- */
+.perfil__acciones {
+  display: flex;
+  justify-content: flex-end;
+  margin: 40px 31px 0 0;
+}
+
+.perfil__guardar {
+  width: 226px;
+  height: 50px;
+  background: var(--perfil-azul);
+  border: 1px solid var(--perfil-azul);
+  border-radius: 30px;
+  font-family: "Fredoka One", "Fredoka", sans-serif;
+  font-size: 20px;
+  letter-spacing: -0.55px;
+  color: #fff;
+  cursor: pointer;
+}
+
+.perfil__guardar:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
