@@ -4,6 +4,8 @@ import CompletarPerfil from "./pages/CompletarPerfil.jsx";
 import Inicio from "./pages/Inicio.jsx";
 import Login from "./pages/Login.jsx";
 import Registro from "./pages/Registro.jsx";
+import PaginaPrincipal from "./pages/PaginaPrincipal.jsx";
+import Catalogo from "./pages/Catalogo.jsx";
 
 export default function App() {
   return (
@@ -19,6 +21,8 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/registro" element={<Registro />} />
       <Route path="/completar-perfil" element={<CompletarPerfil />} />
+      <Route path="/principal" element={<PaginaPrincipal />} />
+      <Route path="/productos" element={<Catalogo />} />
       <Route
         path="*"
         element={

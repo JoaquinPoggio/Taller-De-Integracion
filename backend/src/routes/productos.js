@@ -250,3 +250,18 @@ router.delete(
     }
   },
 );
+
+// HU1: navegar sin loguearse
+router.get("/api/productos", async (req, res) => {
+  try {
+    const productos = await prisma.producto.findMany({
+      where: { activo: true },
+      include: INCLUIR,
+    });
+    res.json(productos);
+  }
+  catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "No se pudo obtener la lista de productos." });
+  }
+});
