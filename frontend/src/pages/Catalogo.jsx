@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Header from "../components/Header.jsx";
 
 export default function Catalogo() {
   const [productos, setProductos] = useState([]);
@@ -25,6 +26,8 @@ useEffect(() => {
 }, []);
 
   return (
+  <>
+    <Header />
     <main>
       <h1>Catálogo de productos</h1>
       {cargando && <p>Cargando productos...</p>}
@@ -41,5 +44,6 @@ useEffect(() => {
     </div>
 ))}
     </main>
+    </>
   );
 }

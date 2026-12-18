@@ -6,6 +6,10 @@ import Login from "./pages/Login.jsx";
 import Registro from "./pages/Registro.jsx";
 import PaginaPrincipal from "./pages/PaginaPrincipal.jsx";
 import Catalogo from "./pages/Catalogo.jsx";
+import ExigirSesion from "./components/ExigirSesion.jsx";
+import Perfil from "./pages/Perfil.jsx";
+import Favoritos from "./pages/Favoritos.jsx";
+import Carrito from "./pages/Carrito.jsx";
 
 export default function App() {
   return (
@@ -23,6 +27,30 @@ export default function App() {
       <Route path="/completar-perfil" element={<CompletarPerfil />} />
       <Route path="/principal" element={<PaginaPrincipal />} />
       <Route path="/productos" element={<Catalogo />} />
+      <Route
+        path="/perfil"
+        element={
+          <ExigirSesion>
+            <Perfil />
+          </ExigirSesion>
+        }
+      />
+      <Route
+        path="/favoritos"
+        element={
+          <ExigirSesion>
+            <Favoritos />
+          </ExigirSesion>
+        }
+      />
+      <Route
+        path="/carrito"
+        element={
+          <ExigirSesion>
+            <Carrito />
+          </ExigirSesion>
+        }
+      />
       <Route
         path="*"
         element={

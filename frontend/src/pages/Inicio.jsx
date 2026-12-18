@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useSesion } from "../useSesion.js";
+import Header from "../components/Header.jsx";
 
 export default function Inicio() {
   const [params] = useSearchParams();
@@ -21,6 +22,8 @@ export default function Inicio() {
   }, []);
 
   return (
+    <>
+    <Header />
     <main className="contenedor">
       <header className="encabezado">
         <h1>PetMarket Club</h1>
@@ -48,5 +51,6 @@ export default function Inicio() {
 
       <p className="estado">{estado}</p>
     </main>
+    </>
   );
 }
