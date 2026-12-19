@@ -1,0 +1,158 @@
+/* Barra de navegación de la tienda (Figma: "Header" / "Component 34").
+   Todo cuelga de .tienda-header para no tocar el resto de la app. */
+.tienda-header {
+  --header-azul-marino: #1b4b8a;
+  --header-gris: #757575;
+  --header-verde-claro: #ebffee;
+
+  font-family: "Inter", sans-serif;
+}
+
+.tienda-header *,
+.tienda-header *::before,
+.tienda-header *::after {
+  box-sizing: border-box;
+}
+
+.tienda-header__interior {
+  display: flex;
+  align-items: center;
+  max-width: 1400px;
+  height: 90px;
+  margin: 0 auto;
+  padding: 0 96px 0 54px;
+}
+
+.tienda-header__logo img {
+  display: block;
+  width: 192px;
+  height: 64px;
+  object-fit: cover;
+}
+
+.tienda-header__enlaces {
+  display: flex;
+  gap: 22px;
+  margin-left: 39px;
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: -0.6px;
+  color: var(--header-azul-marino);
+}
+
+.tienda-header__enlaces a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.tienda-header__enlaces a:hover {
+  text-decoration: underline;
+}
+
+/* ---------- Buscador ---------- */
+.tienda-header__buscador {
+  position: relative;
+  width: 356px;
+  height: 47px;
+  margin-left: 93px;
+}
+
+.tienda-header__buscador form {
+  position: relative;
+  height: 100%;
+}
+
+.tienda-header__buscador input {
+  width: 100%;
+  height: 100%;
+  padding: 0 16px 0 56px;
+  background: var(--header-verde-claro);
+  border: 1px solid var(--header-gris);
+  border-radius: 18px;
+  font-family: inherit;
+  font-size: 16px;
+  letter-spacing: -0.3px;
+  color: var(--header-azul-marino);
+}
+
+.tienda-header__buscador input::placeholder {
+  color: #8e8e93;
+}
+
+.tienda-header__buscador input:focus {
+  outline: 2px solid #035bb0;
+  outline-offset: 1px;
+}
+
+.tienda-header__lupa {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  width: 28px;
+  height: 28px;
+  transform: translateY(-50%);
+  color: var(--header-azul-marino);
+  pointer-events: none;
+}
+
+.tienda-header__sugerencias {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  z-index: 20;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: #fff;
+  border: 1px solid rgba(3, 91, 176, 0.25);
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.tienda-header__sugerencias button {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: -0.3px;
+  text-align: left;
+  color: var(--header-azul-marino);
+  cursor: pointer;
+}
+
+.tienda-header__sugerencias button:hover,
+.tienda-header__sugerencias button:focus-visible {
+  background: #eef2fb;
+}
+
+/* ---------- Íconos de la derecha ---------- */
+.tienda-header__iconos {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+  color: var(--header-azul-marino);
+}
+
+.tienda-header__icono {
+  display: block;
+  width: 38px;
+  height: 38px;
+  color: inherit;
+}
+
+.tienda-header__icono svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+a.tienda-header__icono:hover {
+  opacity: 0.75;
+}
