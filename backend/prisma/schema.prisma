@@ -12,6 +12,11 @@ enum Rol {
   ADMINISTRADOR
 }
 
+enum TipoDescuento {
+  PORCENTAJE
+  MONTO_FIJO
+}
+
 model Usuario {
   id                 Int         @id @default(autoincrement())
   nombre             String
@@ -23,6 +28,7 @@ model Usuario {
   contacto           String?
   creadoEn           DateTime    @default(now())
   direcciones        Direccion[]
+  usosCupones UsoCupon[]
 
   @@unique([proveedorRedSocial, idRedSocial])
   @@map("usuarios")
@@ -125,8 +131,62 @@ model Producto {
   etiquetaId  Int?
   etiqueta    Etiqueta?        @relation(fields: [etiquetaId], references: [id])
   imagenes    ImagenProducto[]
+  promociones PromocionProducto[]
+  componentesKit  ComponenteKit[] @relation("Kit")
+  incluidoEnKits  ComponenteKit[] @relation("ProductoIncluido")
 
   @@map("productos")
+}
+
+model Promocion {
+  id          Int           @id @default(autoincrement())
+  nombre      String
+  descripcion String?
+  tipoDescuento TipoDescuento
+  valor       Decimal       @db.Decimal(10, 2)
+  fechaInicio DateTime
+  fechaFin    DateTime
+  activa      Boolean       @default(true)
+  destacada   Boolean       @default(false)
+  productos PromocionProducto[]
+
+  @@map("promociones")
+}
+
+model PromocionProducto {
+  promocionId Int
+  productoId  Int
+
+  promocion Promocion @relation(fields: [promocionId], references: [id])
+  producto  Producto  @relation(fields: [productoId], references: [id])
+
+  @@id([promocionId, productoId])
+  @@map("promocion_producto")
+}
+
+model Cupon {
+  id            Int           @id @default(autoincrement())
+  codigo        String        @unique
+  tipoDescuento TipoDescuento
+  valor         Decimal       @db.Decimal(10, 2)
+  fechaInicio   DateTime
+  fechaFin      DateTime
+  activo        Boolean       @default(true)
+  usos UsoCupon[]
+
+  @@map("cupones")
+}
+
+model ComponenteKit {
+  kitId       Int
+  productoId  Int
+  cantidad    Int
+
+  kit       Producto @relation("Kit", fields: [kitId], references: [id])
+  producto  Producto @relation("ProductoIncluido", fields: [productoId], references: [id])
+
+  @@id([kitId, productoId])
+  @@map("componentes_kit")
 }
 
 model ImagenProducto {
@@ -139,4 +199,16 @@ model ImagenProducto {
   orden       Int      @default(0)
 
   @@map("imagenes_producto")
+}
+
+model UsoCupon {
+  cuponId   Int
+  usuarioId Int
+  fechaUso  DateTime @default(now())
+
+  cupon   Cupon   @relation(fields: [cuponId], references: [id])
+  usuario Usuario @relation(fields: [usuarioId], references: [id])
+
+  @@id([cuponId, usuarioId])
+  @@map("uso_cupon")
 }
