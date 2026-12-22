@@ -10,6 +10,11 @@ import ExigirSesion from "./components/ExigirSesion.jsx";
 import Perfil from "./pages/Perfil.jsx";
 import Favoritos from "./pages/Favoritos.jsx";
 import Carrito from "./pages/Carrito.jsx";
+import ExigirAdmin from "./components/ExigirAdmin.jsx";
+import PanelAdministracion from "./pages/PanelAdministracion.jsx";
+import Promociones from "./pages/Promociones.jsx";
+import CrearPromocion from "./pages/CrearPromocion.jsx";
+import CrearCombo from "./pages/CrearCombo.jsx";
 
 export default function App() {
   return (
@@ -34,6 +39,7 @@ export default function App() {
             <Perfil />
           </ExigirSesion>
         }
+
       />
       <Route
         path="/favoritos"
@@ -42,6 +48,7 @@ export default function App() {
             <Favoritos />
           </ExigirSesion>
         }
+
       />
       <Route
         path="/carrito"
@@ -50,6 +57,43 @@ export default function App() {
             <Carrito />
           </ExigirSesion>
         }
+
+      />
+      <Route
+        path="/admin"
+        element={
+        <ExigirAdmin>
+          <PanelAdministracion />
+        </ExigirAdmin>
+        }
+
+      />
+      <Route
+        path="/admin/promociones"
+        element={
+        <ExigirAdmin>
+          <Promociones />
+        </ExigirAdmin>
+        }
+
+      />
+      <Route
+        path="/admin/promociones/crear"
+        element={
+        <ExigirAdmin>
+          <CrearPromocion />
+        </ExigirAdmin>
+      }
+
+      />
+      <Route
+        path="/admin/promociones/combos"
+        element={
+        <ExigirAdmin>
+          <CrearCombo />
+        </ExigirAdmin>
+      }
+
       />
       <Route
         path="*"
@@ -60,6 +104,7 @@ export default function App() {
           </main>
         }
       />
+
     </Routes>
   );
 }

@@ -178,12 +178,11 @@ model Cupon {
 }
 
 model ComponenteKit {
-  kitId       Int
-  productoId  Int
-  cantidad    Int
+  kitId      Int
+  productoId Int
 
-  kit       Producto @relation("Kit", fields: [kitId], references: [id])
-  producto  Producto @relation("ProductoIncluido", fields: [productoId], references: [id])
+  kit      Producto @relation("Kit", fields: [kitId], references: [id])
+  producto Producto @relation("ProductoIncluido", fields: [productoId], references: [id])
 
   @@id([kitId, productoId])
   @@map("componentes_kit")

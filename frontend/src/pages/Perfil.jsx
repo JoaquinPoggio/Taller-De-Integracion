@@ -22,6 +22,13 @@ export default function Perfil() {
       <nav>
         <Link to="/favoritos">Mis favoritos</Link>
         <Link to="/carrito">Mi carrito</Link>
+       
+        {usuario.rol === "ADMINISTRADOR" && (
+        <Link to="/admin">
+          Panel de administración
+        </Link>
+        )}
+        
       </nav>
 
       <button onClick={cerrarSesion}>

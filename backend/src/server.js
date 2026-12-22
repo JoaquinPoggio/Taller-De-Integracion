@@ -19,8 +19,16 @@ const prisma = require("./db");
 const authRoutes = require("./routes/auth");
 const perfilRoutes = require("./routes/perfil");
 const productosRoutes = require("./routes/productos");
+const cors = require("cors");
 
 const app = express();
+
+app.use(
+  cors({
+    origin: "http://localhost:5173",
+    credentials: true,
+  }),
+);
 
 app.use(express.json());
 app.use(

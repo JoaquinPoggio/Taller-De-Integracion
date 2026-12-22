@@ -206,6 +206,115 @@ router.put(
   },
 );
 
+
+// CU18: crear un combo (solo administrador).
+router.post(
+  "/api/productos/combos",
+  requiereSesion,
+  requiereAdmin,
+  async (req, res) => {
+    const { nombre, precioFinal, productosIds } = req.body;
+
+    if (
+      typeof nombre !== "string" ||
+      nombre.trim() === "" ||
+      nombre.length > 100 ||
+      !Number.isFinite(Number(precioFinal)) ||
+      Number(precioFinal) <= 0 ||
+      !Array.isArray(productosIds) ||
+      productosIds.length === 0 ||
+      !productosIds.every((id) => Number.isInteger(id)) ||
+      new Set(productosIds).size !== productosIds.length
+    ) {
+      return res.status(400).json({
+        error: "Revisá los datos del combo.",
+      });
+    }
+
+    try {
+      const productos = await prisma.producto.findMany({
+        where: {
+          id: { in: productosIds },
+          activo: true,
+          esKit: false,
+        },
+      });
+
+      if (productos.length !== productosIds.length) {
+        return res.status(400).json({
+          error: "Uno o más productos seleccionados no existen o no están disponibles.",
+        });
+      }
+
+      const animales = [
+        ...new Set(
+          productos
+            .map((producto) => producto.animal)
+            .filter((animal) => animal !== null)
+        ),
+      ];
+
+      if (animales.length > 1) {
+        return res.status(400).json({
+          error: "Los productos seleccionados pertenecen a distintos animales.",
+        });
+      }
+
+      const totalOriginal = productos.reduce(
+        (total, producto) => total + Number(producto.precio),
+        0
+      );
+
+      if (Number(precioFinal) >= totalOriginal) {
+        return res.status(400).json({
+          error: "El precio final debe ser menor al total de los productos.",
+        });
+      }
+
+      const combo = await prisma.$transaction(async (tx) => {
+        const nuevoCombo = await tx.producto.create({
+          data: {
+            nombre: nombre.trim(),
+            descripcion: `Combo de ${nombre.trim()}`,
+            precio: Number(precioFinal),
+            stockActual: 0,
+            esKit: true,
+            animal: animales.length === 1 ? animales[0] : null,
+            categoriaId: productos[0].categoriaId,
+          },
+        });
+
+        await tx.componenteKit.createMany({
+          data: productos.map((producto) => ({
+            kitId: nuevoCombo.id,
+            productoId: producto.id,
+          })),
+        });
+
+        return tx.producto.findUnique({
+          where: { id: nuevoCombo.id },
+          include: {
+            ...INCLUIR,
+            componentesKit: {
+              include: {
+                producto: true,
+              },
+            },
+          },
+        });
+      });
+
+      res.status(201).json(combo);
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({
+        error: "No se pudo guardar el combo.",
+      });
+    }
+  }
+);
+
+
 module.exports = router;
 
 // HU3: eliminar un producto del catálogo (solo administrador).
