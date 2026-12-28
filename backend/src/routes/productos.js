@@ -8,6 +8,73 @@ const router = express.Router();
 const ANIMALES = ["PERRO", "GATO", "AVE"];
 const TALLES = ["XS", "S", "M", "L", "XL"];
 
+
+// Valida una fecha recibida como YYYY-MM-DD.
+function fechaCuponValida(fecha) {
+  if (typeof fecha !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+    return false;
+  }
+
+  const [anio, mes, dia] = fecha.split("-").map(Number);
+  const fechaComprobada = new Date(Date.UTC(anio, mes - 1, dia));
+
+  return (
+    fechaComprobada.getUTCFullYear() === anio &&
+    fechaComprobada.getUTCMonth() === mes - 1 &&
+    fechaComprobada.getUTCDate() === dia
+  );
+}
+
+// Valida y prepara los datos de un cupón.
+function validarCupon(body) {
+  const { codigo, tipoDescuento, valor, fechaInicio, fechaFin } = body;
+
+  const errores = [];
+
+  if (typeof codigo !== "string" || codigo.trim() === "") {
+    errores.push("codigo");
+  }
+
+  if (!["PORCENTAJE", "MONTO_FIJO"].includes(tipoDescuento)) {
+    errores.push("tipoDescuento");
+  }
+
+  const valorNumerico = Number(valor);
+
+  if (
+    !Number.isFinite(valorNumerico) ||
+    valorNumerico <= 0 ||
+    (tipoDescuento === "PORCENTAJE" && valorNumerico > 100)
+  ) {
+    errores.push("valor");
+  }
+
+  if (!fechaCuponValida(fechaInicio)) errores.push("fechaInicio");
+  if (!fechaCuponValida(fechaFin)) errores.push("fechaFin");
+
+  if (
+    fechaCuponValida(fechaInicio) &&
+    fechaCuponValida(fechaFin) &&
+    fechaInicio > fechaFin
+  ) {
+    errores.push("vigencia");
+  }
+
+  if (errores.length > 0) return { errores };
+
+  return {
+    errores,
+    datos: {
+      codigo: codigo.trim().toUpperCase(),
+      tipoDescuento,
+      valor: valorNumerico,
+      fechaInicio: new Date(`${fechaInicio}T00:00:00.000Z`),
+      fechaFin: new Date(`${fechaFin}T23:59:59.999Z`),
+    },
+  };
+}
+
+
 // Valida los datos del formulario. Lo usan el alta (HU1) y la modificación (HU2).
 function validar(body) {
   const {
@@ -254,11 +321,7 @@ router.post(
         ),
       ];
 
-      if (animales.length > 1) {
-        return res.status(400).json({
-          error: "Los productos seleccionados pertenecen a distintos animales.",
-        });
-      }
+      const animalCombo = animales.length === 1 ? animales[0] : null;
 
       const totalOriginal = productos.reduce(
         (total, producto) => total + Number(producto.precio),
@@ -279,7 +342,7 @@ router.post(
             precio: Number(precioFinal),
             stockActual: 0,
             esKit: true,
-            animal: animales.length === 1 ? animales[0] : null,
+            animal: animalCombo,
             categoriaId: productos[0].categoriaId,
           },
         });
@@ -309,6 +372,194 @@ router.post(
       console.error(error);
       res.status(500).json({
         error: "No se pudo guardar el combo.",
+      });
+    }
+  }
+);
+
+
+// CU18: consultar un combo para modificarlo (solo administrador).
+router.get(
+  "/api/productos/combos/:id",
+  requiereSesion,
+  requiereAdmin,
+  async (req, res) => {
+    const id = Number(req.params.id);
+
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({
+        error: "El ID del combo no es válido.",
+      });
+    }
+
+    try {
+      const combo = await prisma.producto.findFirst({
+        where: {
+          id,
+          esKit: true,
+          activo: true,
+        },
+        include: {
+          ...INCLUIR,
+          componentesKit: {
+            orderBy: {
+              productoId: "asc",
+            },
+            include: {
+              producto: {
+                include: INCLUIR,
+              },
+            },
+          },
+        },
+      });
+
+      if (!combo) {
+        return res.status(404).json({
+          error: "El combo no existe o ya fue eliminado.",
+        });
+      }
+
+      return res.json(combo);
+    } catch (error) {
+      console.error("Error al consultar el combo:", error);
+
+      return res.status(500).json({
+        error: "No se pudo obtener el combo.",
+      });
+    }
+  }
+);
+
+// CU18: modificar un combo (solo administrador).
+router.put(
+  "/api/productos/combos/:id",
+  requiereSesion,
+  requiereAdmin,
+  async (req, res) => {
+    const id = Number(req.params.id);
+    const { nombre, precioFinal, productosIds } = req.body;
+
+    if (
+      !Number.isInteger(id) ||
+      id <= 0 ||
+      typeof nombre !== "string" ||
+      nombre.trim() === "" ||
+      nombre.length > 100 ||
+      !Number.isFinite(Number(precioFinal)) ||
+      Number(precioFinal) <= 0 ||
+      !Array.isArray(productosIds) ||
+      productosIds.length === 0 ||
+      !productosIds.every((productoId) => Number.isInteger(productoId)) ||
+      new Set(productosIds).size !== productosIds.length
+    ) {
+      return res.status(400).json({
+        error: "Revisá los datos del combo.",
+      });
+    }
+
+    try {
+      const comboExistente = await prisma.producto.findFirst({
+        where: {
+          id,
+          esKit: true,
+          activo: true,
+        },
+      });
+
+      if (!comboExistente) {
+        return res.status(404).json({
+          error: "El combo no existe o ya fue eliminado.",
+        });
+      }
+
+      const productos = await prisma.producto.findMany({
+        where: {
+          id: { in: productosIds },
+          activo: true,
+          esKit: false,
+        },
+      });
+
+      if (productos.length !== productosIds.length) {
+        return res.status(400).json({
+          error:
+            "Uno o más productos seleccionados no existen o no están disponibles.",
+        });
+      }
+
+      const totalOriginal = productos.reduce(
+        (total, producto) => total + Number(producto.precio),
+        0
+      );
+
+      if (Number(precioFinal) >= totalOriginal) {
+        return res.status(400).json({
+          error:
+            "El precio final debe ser menor al total de los productos.",
+        });
+      }
+
+      const animales = [
+        ...new Set(
+          productos
+            .map((producto) => producto.animal)
+            .filter((animal) => animal !== null)
+        ),
+      ];
+
+      const animalCombo =
+        animales.length === 1 ? animales[0] : null;
+
+      const comboActualizado = await prisma.$transaction(async (tx) => {
+        await tx.producto.update({
+          where: { id },
+          data: {
+            nombre: nombre.trim(),
+            descripcion: `Combo de ${nombre.trim()}`,
+            precio: Number(precioFinal),
+            animal: animalCombo,
+            categoriaId: productos[0].categoriaId,
+          },
+        });
+
+        await tx.componenteKit.deleteMany({
+          where: {
+            kitId: id,
+          },
+        });
+
+        await tx.componenteKit.createMany({
+          data: productos.map((producto) => ({
+            kitId: id,
+            productoId: producto.id,
+          })),
+        });
+
+        return tx.producto.findUnique({
+          where: { id },
+          include: {
+            ...INCLUIR,
+            componentesKit: {
+              orderBy: {
+                productoId: "asc",
+              },
+              include: {
+                producto: {
+                  include: INCLUIR,
+                },
+              },
+            },
+          },
+        });
+      });
+
+      return res.json(comboActualizado);
+    } catch (error) {
+      console.error("Error al modificar el combo:", error);
+
+      return res.status(500).json({
+        error: "No se pudo modificar el combo.",
       });
     }
   }
@@ -690,7 +941,6 @@ router.get(
         prisma.promocion.findMany({
           where: {
             activa: true,
-            fechaInicio: { lte: ahora },
             fechaFin: { gte: ahora },
           },
           include: {
@@ -746,7 +996,6 @@ router.get(
         prisma.cupon.findMany({
           where: {
             activo: true,
-            fechaInicio: { lte: ahora },
             fechaFin: { gte: ahora },
           },
         }),
@@ -757,6 +1006,8 @@ router.get(
           id: promocion.id,
           nombre: promocion.nombre,
           tipo: "Promoción",
+          estado:
+            promocion.fechaInicio > ahora ? "Programada" : "Vigente",
           descuento: Number(promocion.valor),
           fechaInicio: promocion.fechaInicio,
           fechaFin: promocion.fechaFin,
@@ -777,11 +1028,16 @@ router.get(
         })),
 
         ...cupones.map((cupon) => ({
-          id: cupon.id,
-          nombre: cupon.codigo,
-          tipo: "Cupón",
-          fechaFin: cupon.fechaFin,
-          imagenUrl: null,
+            id: cupon.id,
+            nombre: cupon.codigo,
+            codigo: cupon.codigo,
+            tipo: "Cupón",
+            tipoDescuento: cupon.tipoDescuento,
+            valor: Number(cupon.valor),
+            fechaInicio: cupon.fechaInicio,
+            fechaFin: cupon.fechaFin,
+            estado: cupon.fechaInicio > ahora ? "Programada" : "Vigente",
+            imagenUrl: null,
         })),
       ];
 
@@ -832,6 +1088,125 @@ router.delete("/api/admin/promociones/:id", requiereSesion, requiereAdmin, async
     });
   }
 });
+
+
+// CU18: crear un cupón (solo administrador).
+router.post(
+  "/api/admin/cupones",
+  requiereSesion,
+  requiereAdmin,
+  async (req, res) => {
+    const { errores, datos } = validarCupon(req.body);
+
+    if (errores.length > 0) {
+      return res.status(400).json({
+        error: "Revisá los datos del cupón.",
+        campos: errores,
+      });
+    }
+
+    try {
+      const existente = await prisma.cupon.findUnique({
+        where: { codigo: datos.codigo },
+      });
+
+      if (existente) {
+        return res.status(409).json({
+          error: "Ya existe un cupón con ese código.",
+        });
+      }
+
+      const cupon = await prisma.cupon.create({
+        data: datos,
+      });
+
+      return res.status(201).json(cupon);
+    } catch (error) {
+      console.error("Error al crear el cupón:", error);
+
+      if (error.code === "P2002") {
+        return res.status(409).json({
+          error: "Ya existe un cupón con ese código.",
+        });
+      }
+
+      return res.status(500).json({
+        error: "No se pudo crear el cupón.",
+      });
+    }
+  }
+);
+
+
+// CU18: modificar un cupón (solo administrador).
+router.put(
+  "/api/admin/cupones/:id",
+  requiereSesion,
+  requiereAdmin,
+  async (req, res) => {
+    const id = Number(req.params.id);
+
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({
+        error: "El ID del cupón no es válido.",
+      });
+    }
+
+    const { errores, datos } = validarCupon(req.body);
+
+    if (errores.length > 0) {
+      return res.status(400).json({
+        error: "Revisá los datos del cupón.",
+        campos: errores,
+      });
+    }
+
+    try {
+      const cuponExistente = await prisma.cupon.findUnique({
+        where: { id },
+      });
+
+      if (!cuponExistente || !cuponExistente.activo) {
+        return res.status(404).json({
+          error: "El cupón no existe o ya fue eliminado.",
+        });
+      }
+
+      const codigoDuplicado = await prisma.cupon.findFirst({
+        where: {
+          codigo: datos.codigo,
+          id: { not: id },
+        },
+      });
+
+      if (codigoDuplicado) {
+        return res.status(409).json({
+          error: "Ya existe otro cupón con ese código.",
+        });
+      }
+
+      const cupon = await prisma.cupon.update({
+        where: { id },
+        data: datos,
+      });
+
+      return res.json(cupon);
+    } catch (error) {
+      console.error("Error al modificar el cupón:", error);
+
+      if (error.code === "P2002") {
+        return res.status(409).json({
+          error: "Ya existe otro cupón con ese código.",
+        });
+      }
+
+      return res.status(500).json({
+        error: "No se pudo modificar el cupón.",
+      });
+    }
+  }
+);
+
 
 // Eliminar un cupón (baja lógica)
 router.delete(

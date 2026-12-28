@@ -7,10 +7,16 @@ export default function CrearCombo() {
   const location = useLocation();
   const navigate = useNavigate();
 
+  const modoEdicion = location.state?.modoEdicion === true;
+  const oferta = location.state?.oferta;
+
   const idsSeleccionados =
     location.state?.productosSeleccionados || [];
 
   const [productos, setProductos] = useState([]);
+  const [productosDisponibles, setProductosDisponibles] = useState([]);
+  const [productoAAgregar, setProductoAAgregar] = useState("");
+
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
 
@@ -20,34 +26,85 @@ export default function CrearCombo() {
   const [guardando, setGuardando] = useState(false);
 
   useEffect(() => {
-    if (idsSeleccionados.length === 0) {
-      navigate("/admin/promociones", { replace: true });
-      return;
-    }
-
-    fetch("/api/productos")
-      .then((res) => {
-        if (!res.ok) {
-          throw new Error("Error al obtener los productos.");
+    async function cargarDatos() {
+      try {
+        if (modoEdicion && !oferta?.id) {
+          throw new Error("No se encontró el combo que querés editar.");
         }
 
-        return res.json();
-      })
-      .then((data) => {
-        const seleccionados = data.filter((producto) =>
-          idsSeleccionados.includes(producto.id)
+        if (!modoEdicion && idsSeleccionados.length === 0) {
+          navigate("/admin/promociones", { replace: true });
+          return;
+        }
+
+        const respuestaProductos = await fetch("/api/productos", {
+          credentials: "include",
+        });
+
+        if (!respuestaProductos.ok) {
+          throw new Error("No se pudieron obtener los productos.");
+        }
+
+        const todosLosProductos = await respuestaProductos.json();
+
+        setProductosDisponibles(
+          todosLosProductos.filter((producto) => !producto.esKit)
         );
 
-        setProductos(seleccionados);
-      })
-      .catch(() => setError("No se pudieron cargar los productos."))
-      .finally(() => setCargando(false));
+        if (modoEdicion) {
+          const respuestaCombo = await fetch(
+            `/api/productos/combos/${oferta.id}`,
+            { credentials: "include" }
+          );
+
+          const combo = await respuestaCombo.json();
+
+          if (!respuestaCombo.ok) {
+            throw new Error(
+              combo.error || "No se pudo obtener el combo."
+            );
+          }
+
+          setNombre(combo.nombre);
+          setPrecioFinal(String(combo.precio));
+
+          setProductos(
+            combo.componentesKit.map(
+              (componente) => componente.producto
+            )
+          );
+        } else {
+          const seleccionados = todosLosProductos.filter(
+            (producto) => idsSeleccionados.includes(producto.id)
+          );
+
+          setProductos(seleccionados);
+        }
+      } catch (error) {
+        setError(error.message);
+      } finally {
+        setCargando(false);
+      }
+    }
+
+    cargarDatos();
   }, []);
 
   function eliminarProducto(id) {
     setProductos((actuales) =>
       actuales.filter((producto) => producto.id !== id)
     );
+  }
+
+  function agregarProducto() {
+    const producto = productosDisponibles.find(
+      (producto) => producto.id === Number(productoAAgregar)
+    );
+
+    if (!producto) return;
+
+    setProductos((actuales) => [...actuales, producto]);
+    setProductoAAgregar("");
   }
 
   function formatoPrecio(precio) {
@@ -62,8 +119,8 @@ export default function CrearCombo() {
     0
   );
 
-  // Determina el animal según los productos seleccionados.
-  // Los productos generales (animal = null) no se tienen en cuenta.
+  // Los productos generales no se tienen en cuenta
+  // para determinar el animal destinatario.
   const animales = [
     ...new Set(
       productos
@@ -74,8 +131,6 @@ export default function CrearCombo() {
 
   const animalCombo =
     animales.length === 1 ? animales[0] : null;
-
-  const animalesIncompatibles = animales.length > 1;
 
   const nombresAnimales = {
     PERRO: "Perro",
@@ -93,53 +148,68 @@ export default function CrearCombo() {
   const puedeGuardar =
     nombre.trim() !== "" &&
     productos.length > 0 &&
-    !animalesIncompatibles &&
     precioValido;
 
-   async function guardarCombo() {
-  setGuardando(true);
-  setError("");
+  const productosParaAgregar = productosDisponibles.filter(
+    (producto) =>
+      !productos.some(
+        (seleccionado) => seleccionado.id === producto.id
+      )
+  );
 
-  try {
-    const respuesta = await fetch("/api/productos/combos", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      credentials: "include",
-      body: JSON.stringify({
-        nombre,
-        precioFinal: Number(precioFinal),
-        productosIds: productos.map((producto) => producto.id),
-      }),
-    });
+  async function guardarCombo() {
+    setGuardando(true);
+    setError("");
 
-    const data = await respuesta.json();
+    try {
+      const respuesta = await fetch(
+        modoEdicion
+          ? `/api/productos/combos/${oferta.id}`
+          : "/api/productos/combos",
+        {
+          method: modoEdicion ? "PUT" : "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          credentials: "include",
+          body: JSON.stringify({
+            nombre,
+            precioFinal: Number(precioFinal),
+            productosIds: productos.map((producto) => producto.id),
+          }),
+        }
+      );
 
-    if (!respuesta.ok) {
-      throw new Error(data.error || "No se pudo guardar el combo.");
+      const data = await respuesta.json();
+
+      if (!respuesta.ok) {
+        throw new Error(
+          data.error || "No se pudo guardar el combo."
+        );
+      }
+
+      navigate("/admin/promociones", {
+        state: {
+          mensaje: modoEdicion
+            ? "Combo actualizado correctamente."
+            : "Combo creado correctamente.",
+        },
+      });
+    } catch (error) {
+      setError(error.message);
+    } finally {
+      setGuardando(false);
     }
-
-    navigate("/admin/promociones", {
-      state: {
-        mensaje: "Combo creado correctamente.",
-      },
-    });
-  } catch (error) {
-    setError(error.message);
-  } finally {
-    setGuardando(false);
   }
-} 
 
   return (
     <>
       <Header />
 
       <main>
-        <h1>Combo</h1>
+        <h1>{modoEdicion ? "Editar combo" : "Crear combo"}</h1>
 
-        {cargando && <p>Cargando productos...</p>}
+        {cargando && <p>Cargando datos...</p>}
         {error && <p>{error}</p>}
 
         {!cargando && !error && (
@@ -174,6 +244,39 @@ export default function CrearCombo() {
                 </div>
               ))}
 
+              {modoEdicion && (
+                <div>
+                  <label>
+                    Agregar producto:
+                    <select
+                      value={productoAAgregar}
+                      onChange={(e) =>
+                        setProductoAAgregar(e.target.value)
+                      }
+                    >
+                      <option value="">Seleccioná un producto</option>
+
+                      {productosParaAgregar.map((producto) => (
+                        <option
+                          key={producto.id}
+                          value={producto.id}
+                        >
+                          {producto.nombre}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <button
+                    type="button"
+                    onClick={agregarProducto}
+                    disabled={!productoAAgregar}
+                  >
+                    Agregar
+                  </button>
+                </div>
+              )}
+
               <p>
                 Total de los productos: $
                 {formatoPrecio(totalOriginal)}
@@ -181,7 +284,7 @@ export default function CrearCombo() {
             </section>
 
             <section>
-              <h2>Crear combo</h2>
+              <h2>Datos del combo</h2>
 
               <label>
                 Nombre:
@@ -194,20 +297,10 @@ export default function CrearCombo() {
 
               <p>
                 Animal destinatario:{" "}
-                {animalesIncompatibles
-                  ? "Productos incompatibles"
-                  : animalCombo
-                    ? nombresAnimales[animalCombo]
-                    : "General"}
+                {animalCombo
+                  ? nombresAnimales[animalCombo]
+                  : "General"}
               </p>
-
-              {animalesIncompatibles && (
-                <p>
-                  Los productos seleccionados pertenecen a distintos
-                  tipos de animales. Eliminá los productos incompatibles
-                  para continuar.
-                </p>
-              )}
 
               <label>
                 Precio final:
@@ -235,12 +328,16 @@ export default function CrearCombo() {
               Cancelar
             </button>
 
-            <button 
-             type="button"
-                onClick={guardarCombo}
-                disabled={!puedeGuardar || guardando}
+            <button
+              type="button"
+              onClick={guardarCombo}
+              disabled={!puedeGuardar || guardando}
             >
-            {guardando ? "Guardando..." : "Guardar"}
+              {guardando
+                ? "Guardando..."
+                : modoEdicion
+                  ? "Guardar cambios"
+                  : "Crear combo"}
             </button>
           </>
         )}

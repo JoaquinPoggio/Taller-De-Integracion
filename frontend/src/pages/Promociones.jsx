@@ -125,7 +125,28 @@ export default function Promociones() {
   }
 }
 
+
 function editarOferta(oferta) {
+  if (oferta.tipo === "Combo") {
+    navigate("/admin/promociones/combos", {
+      state: {
+        modoEdicion: true,
+        oferta,
+      },
+    });
+    return;
+  }
+
+  if (oferta.tipo === "Cupón") {
+    navigate("/admin/promociones/cupones", {
+      state: {
+        modoEdicion: true,
+        oferta,
+      },
+    });
+    return;
+  }
+
   navigate("/admin/promociones/crear", {
     state: {
       modoEdicion: true,
@@ -211,7 +232,7 @@ function editarOferta(oferta) {
         </section>
 
         <section>
-          <h2>Promociones vigentes</h2>
+          <h2>Promociones vigentes y programadas</h2>
 
           {cargandoOfertas && <p>Cargando ofertas vigentes...</p>}
 
@@ -220,7 +241,7 @@ function editarOferta(oferta) {
           {!cargandoOfertas &&
             !errorOfertas &&
             ofertas.length === 0 && (
-              <p>No hay ofertas vigentes.</p>
+              <p>No hay ofertas vigentes ni programadas.</p>
             )}
 
           {!cargandoOfertas && !errorOfertas && ofertas.length > 0 && (
@@ -230,6 +251,7 @@ function editarOferta(oferta) {
                   <th>Promoción</th>
                   <th>Imagen</th>
                   <th>Tipo</th>
+                  <th>Estado</th>
                   <th>Finalización</th>
                   <th>Acción</th>
                 </tr>
@@ -256,13 +278,12 @@ function editarOferta(oferta) {
                   </td>
 
                   <td>{oferta.tipo}</td>
+                  <td>{oferta.estado || "-"}</td>
                   <td>{formatearFecha(oferta.fechaFin)}</td>
                   <td>
-                      {oferta.tipo === "Promoción" && (
                       <button onClick={() => editarOferta(oferta)}>
                         Editar
                       </button>
-                    )}
 
                     <button onClick={() => eliminarOferta(oferta)}>
                       Eliminar

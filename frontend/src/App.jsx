@@ -15,6 +15,8 @@ import PanelAdministracion from "./pages/PanelAdministracion.jsx";
 import Promociones from "./pages/Promociones.jsx";
 import CrearPromocion from "./pages/CrearPromocion.jsx";
 import CrearCombo from "./pages/CrearCombo.jsx";
+import CrearCupon from "./pages/CrearCupon.jsx";
+
 
 export default function App() {
   return (
@@ -93,6 +95,15 @@ export default function App() {
           <CrearCombo />
         </ExigirAdmin>
       }
+
+      />
+      <Route
+        path="/admin/promociones/cupones"
+        element={
+          <ExigirAdmin>
+            <CrearCupon />
+          </ExigirAdmin>
+        }
 
       />
       <Route
