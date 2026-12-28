@@ -7,8 +7,14 @@ export default function Promociones() {
   const navigate = useNavigate();
 
   const [productos, setProductos] = useState([]);
+  const [ofertas, setOfertas] = useState([]);
+
   const [cargando, setCargando] = useState(true);
+  const [cargandoOfertas, setCargandoOfertas] = useState(true);
+
   const [error, setError] = useState("");
+  const [errorOfertas, setErrorOfertas] = useState("");
+
   const [busqueda, setBusqueda] = useState("");
   const [categoriaId, setCategoriaId] = useState("");
   const [seleccionados, setSeleccionados] = useState([]);
@@ -24,6 +30,23 @@ export default function Promociones() {
       .then((data) => setProductos(data))
       .catch(() => setError("No se pudieron cargar los productos."))
       .finally(() => setCargando(false));
+  }, []);
+
+  useEffect(() => {
+    fetch("/api/admin/promociones", {
+      credentials: "include",
+    })
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error("Error al obtener las ofertas vigentes.");
+        }
+        return res.json();
+      })
+      .then((data) => setOfertas(data))
+      .catch(() =>
+        setErrorOfertas("No se pudieron cargar las ofertas vigentes.")
+      )
+      .finally(() => setCargandoOfertas(false));
   }, []);
 
   const categorias = [
@@ -59,6 +82,57 @@ export default function Promociones() {
       state: { productosSeleccionados: seleccionados },
     });
   }
+
+  function formatearFecha(fecha) {
+    if (!fecha) return "-";
+
+    return new Date(fecha).toLocaleDateString("es-AR");
+  }
+
+  async function eliminarOferta(oferta) {
+  const confirmar = window.confirm(
+    `¿Estás seguro de que querés eliminar "${oferta.nombre}"?`
+  );
+
+  if (!confirmar) return;
+
+  const rutas = {
+    Promoción: `/api/admin/promociones/${oferta.id}`,
+    Combo: `/api/productos/combos/${oferta.id}`,
+    Cupón: `/api/admin/cupones/${oferta.id}`,
+  };
+
+  try {
+    const respuesta = await fetch(rutas[oferta.tipo], {
+      method: "DELETE",
+      credentials: "include",
+    });
+
+    const data = await respuesta.json();
+
+    if (!respuesta.ok) {
+      throw new Error(data.error || "No se pudo eliminar la oferta.");
+    }
+
+    setOfertas((actuales) =>
+      actuales.filter(
+        (actual) =>
+          !(actual.id === oferta.id && actual.tipo === oferta.tipo)
+      )
+    );
+  } catch (error) {
+    window.alert(error.message);
+  }
+}
+
+function editarOferta(oferta) {
+  navigate("/admin/promociones/crear", {
+    state: {
+      modoEdicion: true,
+      oferta,
+    },
+  });
+}
 
   return (
     <>
@@ -134,6 +208,71 @@ export default function Promociones() {
           <button onClick={() => irACrear("cupones")}>
             Cupón
           </button>
+        </section>
+
+        <section>
+          <h2>Promociones vigentes</h2>
+
+          {cargandoOfertas && <p>Cargando ofertas vigentes...</p>}
+
+          {errorOfertas && <p>{errorOfertas}</p>}
+
+          {!cargandoOfertas &&
+            !errorOfertas &&
+            ofertas.length === 0 && (
+              <p>No hay ofertas vigentes.</p>
+            )}
+
+          {!cargandoOfertas && !errorOfertas && ofertas.length > 0 && (
+            <table>
+              <thead>
+                <tr>
+                  <th>Promoción</th>
+                  <th>Imagen</th>
+                  <th>Tipo</th>
+                  <th>Finalización</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+            <tbody>
+              {ofertas.map((oferta) => (
+                <tr key={`${oferta.tipo}-${oferta.id}`}>
+                  <td>{oferta.nombre}</td>
+
+                  <td>
+                    {oferta.imagenUrl ? (
+                      <img
+                        src={oferta.imagenUrl}
+                        alt={oferta.nombre}
+                        width="60"
+                        height="60"
+                        style={{ objectFit: "contain" }}
+                      />
+                    ) : (
+                      <span>
+                        {oferta.tipo === "Cupón" ? "🎟️" : "📦"}
+                      </span>
+                    )}
+                  </td>
+
+                  <td>{oferta.tipo}</td>
+                  <td>{formatearFecha(oferta.fechaFin)}</td>
+                  <td>
+                      {oferta.tipo === "Promoción" && (
+                      <button onClick={() => editarOferta(oferta)}>
+                        Editar
+                      </button>
+                    )}
+
+                    <button onClick={() => eliminarOferta(oferta)}>
+                      Eliminar
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+            </table>
+          )}
         </section>
       </main>
     </>

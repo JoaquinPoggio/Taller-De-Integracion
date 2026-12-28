@@ -7,16 +7,29 @@ export default function CrearPromocion() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const idsSeleccionados =
-    location.state?.productosSeleccionados || [];
+  const modoEdicion = location.state?.modoEdicion || false;
+  const oferta = location.state?.oferta || null;
+
+  const idsSeleccionados = modoEdicion
+    ? oferta?.productosIds || []
+    : location.state?.productosSeleccionados || [];
 
   const [productos, setProductos] = useState([]);
   const [cargando, setCargando] = useState(true);
-  const [error, setError] = useState("");
+  const [errorCarga, setErrorCarga] = useState("");
+  const [errorGuardado, setErrorGuardado] = useState("");
 
-  const [descuento, setDescuento] = useState("");
-  const [fechaInicio, setFechaInicio] = useState("");
-  const [fechaFin, setFechaFin] = useState("");
+  const [descuento, setDescuento] = useState(
+    oferta?.descuento?.toString() || ""
+  );
+  const [fechaInicio, setFechaInicio] = useState(
+    oferta?.fechaInicio?.slice(0, 10) || ""
+  );
+  const [fechaFin, setFechaFin] = useState(
+    oferta?.fechaFin?.slice(0, 10) || ""
+  );
+
+  const [guardando, setGuardando] = useState(false);
 
   useEffect(() => {
     if (idsSeleccionados.length === 0) {
@@ -38,7 +51,9 @@ export default function CrearPromocion() {
 
         setProductos(seleccionados);
       })
-      .catch(() => setError("No se pudieron cargar los productos."))
+      .catch(() =>
+        setErrorCarga("No se pudieron cargar los productos.")
+      )
       .finally(() => setCargando(false));
   }, []);
 
@@ -59,23 +74,89 @@ export default function CrearPromocion() {
     });
   }
 
+  function formularioValido() {
+    return (
+      descuento !== "" &&
+      fechaInicio !== "" &&
+      fechaFin !== "" &&
+      fechaInicio <= fechaFin &&
+      productos.length > 0
+    );
+  }
+
+  async function guardarPromocion() {
+    setErrorGuardado("");
+
+    if (!formularioValido()) {
+      setErrorGuardado(
+        "Completá todos los campos y verificá las fechas."
+      );
+      return;
+    }
+
+    setGuardando(true);
+
+    try {
+      const respuesta = await fetch(
+        modoEdicion
+          ? `/api/productos/promociones/${oferta.id}`
+          : "/api/productos/promociones",
+        {
+        method: modoEdicion ? "PUT" : "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify({
+          descuento: Number(descuento),
+          fechaInicio,
+          fechaFin,
+          productosIds: productos.map((producto) => producto.id),
+        }),
+      });
+
+      const data = await respuesta.json();
+
+      if (!respuesta.ok) {
+        throw new Error(
+          data.error || "No se pudo guardar la promoción."
+        );
+      }
+
+      navigate("/admin/promociones", {
+        state: {
+          mensaje: modoEdicion
+            ? "Promoción actualizada correctamente."
+            : "Promoción creada correctamente.",
+        },
+      });
+    } catch (error) {
+      setErrorGuardado(error.message);
+    } finally {
+      setGuardando(false);
+    }
+  }
+
   return (
     <>
       <Header />
 
       <main>
-        <h1>Promoción</h1>
+        <h1>{modoEdicion ? "Editar promoción" : "Crear promoción"}</h1>
 
         {cargando && <p>Cargando productos...</p>}
-        {error && <p>{error}</p>}
+        {errorCarga && <p>{errorCarga}</p>}
 
-        {!cargando && !error && (
+        {!cargando && !errorCarga && (
           <>
             <section>
               <h2>Productos seleccionados</h2>
 
               {productos.length === 0 && (
-                <p>No hay productos seleccionados.</p>
+                <p>{modoEdicion
+                  ? "Esta promoción no tiene productos asociados."
+                  : "No hay productos seleccionados."}
+                </p>
               )}
 
               {productos.map((producto) => (
@@ -98,7 +179,7 @@ export default function CrearPromocion() {
             </section>
 
             <section>
-              <h2>Crear</h2>
+              <h2>{modoEdicion ? "Editar datos" : "Crear"}</h2>
 
               <label>
                 Descuento:
@@ -129,6 +210,7 @@ export default function CrearPromocion() {
                 <input
                   type="date"
                   value={fechaFin}
+                  min={fechaInicio || undefined}
                   onChange={(e) => setFechaFin(e.target.value)}
                 />
               </label>
@@ -141,7 +223,6 @@ export default function CrearPromocion() {
                 <div key={producto.id}>
                   <span>{producto.nombre}</span>
                   <span>${formatoPrecio(producto.precio)}</span>
-
                   <span>
                     {descuento
                       ? `$${formatoPrecio(
@@ -153,15 +234,28 @@ export default function CrearPromocion() {
               ))}
             </section>
 
+            {errorGuardado && <p>{errorGuardado}</p>}
+
             <button
               type="button"
               onClick={() => navigate("/admin/promociones")}
+              disabled={guardando}
             >
               Cancelar
             </button>
 
-            <button type="button" disabled>
-              Guardar
+            <button
+              type="button"
+              onClick={guardarPromocion}
+              disabled={!formularioValido() || guardando}
+            >
+              {guardando
+                ? modoEdicion
+                  ? "Actualizando..."
+                  : "Guardando..."
+                : modoEdicion
+                  ? "Actualizar"
+                  : "Guardar"}
             </button>
           </>
         )}
