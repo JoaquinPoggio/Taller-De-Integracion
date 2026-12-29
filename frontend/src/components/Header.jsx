@@ -27,7 +27,11 @@ export default function Header() {
   const buscarProductos = (e) => {
     e.preventDefault();
 
-    if (busqueda.trim() === "") return;
+    if (busqueda.trim() === "") {
+      navigate("/productos");
+      setBusqueda("");
+      return;
+    }
 
     navigate(`/productos?buscar=${encodeURIComponent(busqueda.trim())}`);
     setBusqueda("");

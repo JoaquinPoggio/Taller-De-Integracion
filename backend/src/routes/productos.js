@@ -213,6 +213,7 @@ module.exports = router;
 router.get("/api/productos", async (req, res) => {
   try {
     const {
+      buscar,
       animal,
       tamano,
       etapaVida,
@@ -314,6 +315,13 @@ router.get("/api/productos", async (req, res) => {
     const where = {
       activo: true,
     };
+
+    if (buscar && buscar.trim() !== "") {
+      where.nombre = {
+        contains: buscar.trim(),
+        mode: "insensitive",
+      };
+    }
 
     if (animal) {
       where.animal = animal;

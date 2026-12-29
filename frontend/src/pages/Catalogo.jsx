@@ -58,6 +58,10 @@ export default function Catalogo() {
       if (valor !== "") parametros.set(campo, valor);
     });
 
+    if (busqueda.trim() !== "") {
+      parametros.set("buscar", busqueda.trim());
+    }
+
     setCargando(true);
     setError(null);
 
@@ -74,7 +78,7 @@ export default function Catalogo() {
         setError("No se pudieron cargar los productos.");
         setCargando(false);
       });
-  }, [filtrosAplicados]);
+  }, [filtrosAplicados, busqueda]);
 
   const actualizarFiltro = (campo, valor) => {
   setFiltros((anterior) => ({
@@ -141,9 +145,7 @@ export default function Catalogo() {
     ).values(),
   ];
 
-  const productosFiltrados = productos.filter((producto) =>
-    producto.nombre.toLowerCase().includes(busqueda.toLowerCase()),
-  );
+  const productosFiltrados = productos;
 
   return (
     <>
