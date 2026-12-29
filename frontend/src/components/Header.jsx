@@ -1,5 +1,7 @@
+
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import "./Header.css";
 
 export default function Header() {
   const navigate = useNavigate();
@@ -22,51 +24,51 @@ export default function Header() {
     )
     .slice(0, 5);
 
-  // Ejecuta la búsqueda al presionar Enter o enviar el formulario.
   const buscarProductos = (e) => {
     e.preventDefault();
 
-    if (busqueda.trim() === "") {
-      return;
-    }
+    if (busqueda.trim() === "") return;
 
     navigate(`/productos?buscar=${encodeURIComponent(busqueda.trim())}`);
     setBusqueda("");
   };
 
+  const seleccionarProducto = (nombre) => {
+    navigate(`/productos?buscar=${encodeURIComponent(nombre)}`);
+    setBusqueda("");
+  };
+
   return (
-    <header>
-      <nav>
-        <Link to="/principal">PetMarket Club</Link>
+    <header className="header">
+      <nav className="header-nav">
+        <Link to="/principal" className="header-logo">
+          PetMarket Club
+        </Link>
 
-        <Link to="/productos">Catálogo</Link>
+        <div className="header-links">
+          <Link to="/productos">Catálogo</Link>
+          <Link to="/perfil">Mi perfil</Link>
+          <Link to="/carrito">Mi carrito</Link>
+        </div>
 
-        <Link to="/perfil">Mi perfil</Link>
-
-        <Link to="/carrito">Mi carrito</Link>
-
-        <div>
+        <div className="header-busqueda">
           <form onSubmit={buscarProductos}>
             <input
               type="text"
               placeholder="Buscar productos..."
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
+              aria-label="Buscar productos"
             />
           </form>
 
           {busqueda.trim() !== "" && sugerencias.length > 0 && (
-            <ul>
+            <ul className="header-sugerencias">
               {sugerencias.map((producto) => (
                 <li key={producto.id}>
                   <button
                     type="button"
-                    onClick={() => {
-                      navigate(
-                        `/productos?buscar=${encodeURIComponent(producto.nombre)}`
-                      );
-                      setBusqueda("");
-                    }}
+                    onClick={() => seleccionarProducto(producto.nombre)}
                   >
                     {producto.nombre}
                   </button>

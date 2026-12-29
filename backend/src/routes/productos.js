@@ -208,60 +208,165 @@ router.put(
 
 module.exports = router;
 
-// HU3: eliminar un producto del catálogo (solo administrador).
-// Es una baja lógica: el producto queda inactivo pero se conserva en la base,
-// así no se pierde del historial de pedidos.
-router.delete(
-  "/api/productos/:id",
-  requiereSesion,
-  requiereAdmin,
-  async (req, res) => {
-    const id = Number(req.params.id);
-    if (!Number.isInteger(id)) {
-      return res
-        .status(400)
-        .json({ error: "El id del producto no es válido." });
-    }
 
-    try {
-      const existente = await prisma.producto.findUnique({ where: { id } });
-      if (!existente) {
-        return res.status(404).json({ error: "El producto no existe." });
-      }
-      if (!existente.activo) {
-        return res
-          .status(409)
-          .json({ error: "El producto ya fue eliminado del catálogo." });
-      }
-
-      // Pendiente (A2): cuando exista la tabla de kits, avisar acá si el producto
-      // forma parte de un kit activo antes de confirmar la baja.
-
-      const producto = await prisma.producto.update({
-        where: { id },
-        data: { activo: false },
-        include: INCLUIR,
-      });
-
-      res.json({ mensaje: "Producto eliminado del catálogo.", producto });
-    } catch (error) {
-      console.error(error);
-      res.status(500).json({ error: "No se pudo eliminar el producto." });
-    }
-  },
-);
-
-// HU1: navegar sin loguearse
+ // HU1: navegar y filtrar productos sin loguearse.
 router.get("/api/productos", async (req, res) => {
   try {
+    const {
+      animal,
+      tamano,
+      etapaVida,
+      pesoMin,
+      pesoMax,
+      categoriaId,
+      marcaId,
+      precioMin,
+      precioMax,
+      ordenPrecio,
+    } = req.query;
+
+    // Validar los valores de los filtros.
+    const animalesValidos = ["PERRO", "GATO", "AVE"];
+    const tamanosValidos = ["PEQUENO", "MEDIANO", "GRANDE"];
+    const etapasValidas = ["CACHORRO", "ADULTO"];
+
+    if (animal && !animalesValidos.includes(animal)) {
+      return res.status(400).json({ error: "Tipo de animal no válido." });
+    }
+
+    if (tamano && !tamanosValidos.includes(tamano)) {
+      return res.status(400).json({ error: "Tamaño no válido." });
+    }
+
+    if (etapaVida && !etapasValidas.includes(etapaVida)) {
+      return res.status(400).json({ error: "Etapa de vida no válida." });
+    }
+
+    if (ordenPrecio && !["asc", "desc"].includes(ordenPrecio)) {
+      return res.status(400).json({ error: "Orden de precio no válido." });
+    }
+
+    // Convertir los valores numéricos.
+    const numeros = {
+      pesoMin,
+      pesoMax,
+      categoriaId,
+      marcaId,
+      precioMin,
+      precioMax,
+    };
+
+    for (const [campo, valor] of Object.entries(numeros)) {
+      if (valor !== undefined && valor !== "") {
+        const numero = Number(valor);
+
+        if (!Number.isFinite(numero) || numero < 0) {
+          return res.status(400).json({
+            error: `El filtro ${campo} no es válido.`,
+          });
+        }
+
+        if (
+          ["categoriaId", "marcaId"].includes(campo) &&
+          !Number.isInteger(numero)
+        ) {
+          return res.status(400).json({
+            error: `El filtro ${campo} debe ser un número entero.`,
+          });
+        }
+      }
+    }
+
+    const pesoMinNumero =
+      pesoMin !== undefined && pesoMin !== "" ? Number(pesoMin) : undefined;
+    const pesoMaxNumero =
+      pesoMax !== undefined && pesoMax !== "" ? Number(pesoMax) : undefined;
+    const precioMinNumero =
+      precioMin !== undefined && precioMin !== ""
+        ? Number(precioMin)
+        : undefined;
+    const precioMaxNumero =
+      precioMax !== undefined && precioMax !== ""
+        ? Number(precioMax)
+        : undefined;
+
+    if (
+      pesoMinNumero !== undefined &&
+      pesoMaxNumero !== undefined &&
+      pesoMinNumero > pesoMaxNumero
+    ) {
+      return res.status(400).json({
+        error: "El peso mínimo no puede superar el peso máximo.",
+      });
+    }
+
+    if (
+      precioMinNumero !== undefined &&
+      precioMaxNumero !== undefined &&
+      precioMinNumero > precioMaxNumero
+    ) {
+      return res.status(400).json({
+        error: "El precio mínimo no puede superar el precio máximo.",
+      });
+    }
+
+    // Construir la consulta combinando los filtros seleccionados.
+    const where = {
+      activo: true,
+    };
+
+    if (animal) {
+      where.animal = animal;
+    }
+
+    if (categoriaId) {
+      where.categoriaId = Number(categoriaId);
+    }
+
+    if (marcaId) {
+      where.marcaId = Number(marcaId);
+    }
+
+    if (tamano || etapaVida) {
+      where.etiqueta = {
+        is: {
+          ...(tamano && { tamano }),
+          ...(etapaVida && { etapaVida }),
+        },
+      };
+    }
+
+    if (pesoMinNumero !== undefined || pesoMaxNumero !== undefined) {
+      where.pesoGramos = {
+        ...(pesoMinNumero !== undefined && { gte: pesoMinNumero }),
+        ...(pesoMaxNumero !== undefined && { lte: pesoMaxNumero }),
+      };
+    }
+
+    if (precioMinNumero !== undefined || precioMaxNumero !== undefined) {
+      where.precio = {
+        ...(precioMinNumero !== undefined && { gte: precioMinNumero }),
+        ...(precioMaxNumero !== undefined && { lte: precioMaxNumero }),
+      };
+    }
+
     const productos = await prisma.producto.findMany({
-      where: { activo: true },
+      where,
       include: INCLUIR,
+      ...(ordenPrecio && {
+        orderBy: {
+          precio: ordenPrecio,
+        },
+      }),
     });
+
     res.json(productos);
-  }
-  catch (error) {
+  } catch (error) {
     console.error(error);
-    res.status(500).json({ error: "No se pudo obtener la lista de productos." });
+    res.status(500).json({
+      error: "No se pudo obtener la lista de productos.",
+    });
   }
 });
+
+module.exports = router;
