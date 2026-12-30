@@ -1,6 +1,15 @@
 import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useSesion } from "../useSesion.js";
+import LayoutPagina from "../components/LayoutPagina.jsx";
+import {
+  IconoCamara,
+  IconoFlecha,
+  IconoSubir,
+  IconoUbicacion,
+  IconoUsuario,
+} from "../components/Iconos.jsx";
+import "./CompletarPerfil.css";
 
 const VALORES_INICIALES = {
   nombreUsuario: "",
@@ -16,16 +25,19 @@ const VALORES_INICIALES = {
 // Un campo del formulario con su etiqueta y su mensaje de error
 function Campo({ etiqueta, nombre, valores, errores, onChange, ...resto }) {
   return (
-    <label className="campo">
-      <span>{etiqueta}</span>
+    <label className="perfil__campo">
+      <span className="perfil__etiqueta">{etiqueta}</span>
       <input
+        className="perfil__entrada"
         name={nombre}
         value={valores[nombre]}
         onChange={onChange}
         aria-invalid={Boolean(errores[nombre])}
         {...resto}
       />
-      {errores[nombre] && <small className="campo-error">{errores[nombre]}</small>}
+      {errores[nombre] && (
+        <small className="perfil__error">{errores[nombre]}</small>
+      )}
     </label>
   );
 }
@@ -73,7 +85,9 @@ export default function CompletarPerfil() {
       if (data.errores) {
         setErrores(data.errores);
       } else {
-        setErrorGeneral(data.error || "No pudimos guardar tus datos. Intentá de nuevo.");
+        setErrorGeneral(
+          data.error || "No pudimos guardar tus datos. Intentá de nuevo.",
+        );
       }
     } catch {
       setErrorGeneral("No se pudo conectar con el servidor.");
@@ -87,50 +101,161 @@ export default function CompletarPerfil() {
   if (usuario.perfilCompleto) return <Navigate to="/" replace />;
 
   const comunes = { valores, errores, onChange: cambiar };
+  const primerNombre = usuario.nombre.split(" ")[0];
 
   return (
-    <main className="contenedor contenedor-angosto">
-      <h1>Completá tus datos</h1>
-      <p>
-        Hola, {usuario.nombre}. Necesitamos algunos datos más para que puedas
-        comprar y recibir tus pedidos.
-      </p>
+    <LayoutPagina
+      titulo={`Hola, ${primerNombre}`}
+      subtitulo="Completá tu información personal"
+    >
+      <section className="perfil">
+        <div className="perfil__cabecera">
+          <IconoUsuario className="perfil__icono-titulo" />
+          <h2 className="perfil__titulo">Completar datos de usuario</h2>
+        </div>
 
-      {errorGeneral && <p className="aviso aviso-error">{errorGeneral}</p>}
+        {errorGeneral && (
+          <p className="aviso aviso-error perfil__aviso">{errorGeneral}</p>
+        )}
 
-      <form className="formulario" onSubmit={enviar} noValidate>
-        <Campo etiqueta="Nombre de usuario" nombre="nombreUsuario" maxLength={50} autoComplete="username" {...comunes} />
-        <Campo etiqueta="Teléfono de contacto" nombre="contacto" maxLength={30} type="tel" autoComplete="tel" {...comunes} />
+        <form onSubmit={enviar} noValidate>
+          <div className="perfil__datos">
+            {/* La foto todavía no existe en el sistema: se muestra el lugar, sin función */}
+            <div className="perfil__foto">
+              <div className="perfil__avatar">
+                <IconoUsuario className="perfil__avatar-icono" />
+                <span className="perfil__camara">
+                  <IconoCamara />
+                </span>
+              </div>
+              <button
+                type="button"
+                className="perfil__cambiar-foto"
+                disabled
+                title="Próximamente"
+              >
+                <IconoSubir />
+                <span>Cambiar foto</span>
+              </button>
+              <p className="perfil__nota-foto">JPG, PNG (máx. 2MB)</p>
+            </div>
 
-        <h2>Dirección de envío</h2>
-        <Campo etiqueta="Calle" nombre="calle" maxLength={100} autoComplete="address-line1" {...comunes} />
-        <Campo etiqueta="Número" nombre="numero" maxLength={10} {...comunes} />
-        <Campo etiqueta="Piso, departamento o referencias (opcional)" nombre="referencia" maxLength={100} {...comunes} />
-        <Campo etiqueta="Localidad" nombre="localidad" maxLength={100} autoComplete="address-level2" {...comunes} />
-        <Campo etiqueta="Código postal" nombre="codigoPostal" maxLength={8} autoComplete="postal-code" {...comunes} />
+            <div className="perfil__columna">
+              <Campo
+                etiqueta="Nombre usuario"
+                nombre="nombreUsuario"
+                placeholder="Ej: juan_perez"
+                maxLength={50}
+                autoComplete="username"
+                {...comunes}
+              />
 
-        <label className="campo">
-          <span>Provincia</span>
-          <select
-            name="provinciaId"
-            value={valores.provinciaId}
-            onChange={cambiar}
-            aria-invalid={Boolean(errores.provinciaId)}
-          >
-            <option value="">Elegí una provincia</option>
-            {provincias.map((provincia) => (
-              <option key={provincia.id} value={provincia.id}>
-                {provincia.nombre}
-              </option>
-            ))}
-          </select>
-          {errores.provinciaId && <small className="campo-error">{errores.provinciaId}</small>}
-        </label>
+              <label className="perfil__campo">
+                <span className="perfil__etiqueta">Email</span>
+                <input
+                  className="perfil__entrada"
+                  value={usuario.correo ?? ""}
+                  readOnly
+                  disabled
+                />
+              </label>
 
-        <button className="boton-principal" type="submit" disabled={enviando}>
-          {enviando ? "Guardando..." : "Guardar y continuar"}
-        </button>
-      </form>
-    </main>
+              <Campo
+                etiqueta="Teléfono"
+                nombre="contacto"
+                placeholder="Ej: +54-233242352"
+                maxLength={30}
+                type="tel"
+                autoComplete="tel"
+                {...comunes}
+              />
+            </div>
+          </div>
+
+          <hr className="perfil__separador" />
+
+          <h3 className="perfil__subtitulo">
+            <IconoUbicacion className="perfil__icono-ubicacion" />
+            <span>Datos de Ubicación</span>
+          </h3>
+
+          <div className="perfil__ubicacion">
+            <Campo
+              etiqueta="Calle"
+              nombre="calle"
+              placeholder="Ej: Alberdi"
+              maxLength={100}
+              autoComplete="address-line1"
+              {...comunes}
+            />
+            <Campo
+              etiqueta="Localidad"
+              nombre="localidad"
+              placeholder="Ej: Concepción del Uruguay"
+              maxLength={100}
+              autoComplete="address-level2"
+              {...comunes}
+            />
+
+            <label className="perfil__campo">
+              <span className="perfil__etiqueta">Provincia</span>
+              <span className="perfil__selector">
+                <select
+                  className="perfil__entrada"
+                  name="provinciaId"
+                  value={valores.provinciaId}
+                  onChange={cambiar}
+                  aria-invalid={Boolean(errores.provinciaId)}
+                >
+                  <option value="">Elegí una provincia</option>
+                  {provincias.map((provincia) => (
+                    <option key={provincia.id} value={provincia.id}>
+                      {provincia.nombre}
+                    </option>
+                  ))}
+                </select>
+                <IconoFlecha className="perfil__flecha" />
+              </span>
+              {errores.provinciaId && (
+                <small className="perfil__error">{errores.provinciaId}</small>
+              )}
+            </label>
+
+            <Campo
+              etiqueta="Código postal"
+              nombre="codigoPostal"
+              placeholder="Ej: 3260"
+              maxLength={8}
+              autoComplete="postal-code"
+              {...comunes}
+            />
+            <Campo
+              etiqueta="Número"
+              nombre="numero"
+              placeholder="Ej: 1245"
+              maxLength={10}
+              {...comunes}
+            />
+            <Campo
+              etiqueta="Piso, depto. o referencias (opcional)"
+              nombre="referencia"
+              placeholder="Ej: Piso 2, depto B"
+              maxLength={100}
+              {...comunes}
+            />
+          </div>
+
+          <div className="perfil__acciones">
+            <button
+              className="perfil__guardar"
+              type="submit"
+              disabled={enviando}
+            >
+              {enviando ? "Guardando..." : "Guardar"}
+            </button>
+          </div>
+        </form>
+      </section>
+    </LayoutPagina>
   );
 }

@@ -108,3 +108,85 @@ body {
   opacity: 0.6;
   cursor: wait;
 }
+
+/* LOGIN */
+:root {
+  --color-principal: #035bb0;
+}
+
+.pantalla-login {
+  min-height: 100vh;
+  box-sizing: border-box;
+  background: #e1e5f6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3rem 1.5rem;
+}
+
+.encabezado-login {
+  width: 100%;
+  max-width: 480px;
+  min-height: 100px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.tarjeta-login {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 480px;
+  padding: 2.5rem;
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0px 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+.tarjeta-login h1 {
+  margin-top: 0;
+  color: var(--color-principal);
+  text-align: center;
+}
+
+.tarjeta-login > p {
+  text-align: center;
+  line-height: 1.5;
+}
+
+.tarjeta-login a:not(.boton-google) {
+  color: var(--color-principal);
+}
+
+.boton-google {
+  display: block;
+  padding: 0.9rem 1.25rem;
+  margin: 1.5rem 0;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background: #fff;
+  color: #333;
+  text-align: center;
+  font-weight: 600;
+  transition: background 0.2s;
+}
+
+.boton-google:hover {
+  background: #f5f5f5;
+}
+
+@media (max-width: 480px) {
+  .pantalla-login {
+    padding: 1.5rem 1rem;
+  }
+
+  .tarjeta-login {
+    padding: 1.75rem;
+  }
+}
+
+.logo-login {
+  width: 150px;
+  height: auto;
+  object-fit: contain;
+}

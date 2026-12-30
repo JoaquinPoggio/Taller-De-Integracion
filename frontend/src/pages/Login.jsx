@@ -1,5 +1,6 @@
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { useSesion } from "../useSesion.js";
+import PantallaAcceso, { BotonGoogle } from "../components/PantallaAcceso.jsx";
 
 const MENSAJES = {
   // A1: el usuario canceló la autorización en Google
@@ -23,29 +24,23 @@ export default function Login() {
   if (!cargando && usuario) return <Navigate to="/" replace />;
 
   return (
-    <main className="contenedor contenedor-angosto">
-      <h1>Iniciar sesión</h1>
-      <p>Ingresá con tu cuenta de Google para acceder a tu cuenta.</p>
-
+    <PantallaAcceso>
       {mensaje && <p className="aviso aviso-error">{mensaje}</p>}
 
       {error === "cuenta-inexistente" && (
-        <p>
+        <p className="acceso__pie">
           <Link to="/registro">Crear una cuenta</Link>
         </p>
       )}
 
-      {/* Es un enlace común (no un Link) porque tiene que salir de la app hacia el backend y Google */}
-      <a className="boton-google" href="/auth/google/login">
-        Continuar con Google
-      </a>
+      <BotonGoogle href="/auth/google/login" />
 
-      <p>
+      <p className="acceso__pie">
         ¿No tenés cuenta? <Link to="/registro">Registrate</Link>
       </p>
-      <p>
+      <p className="acceso__pie">
         <Link to="/">Volver al inicio</Link>
       </p>
-    </main>
+    </PantallaAcceso>
   );
 }
